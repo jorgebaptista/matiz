@@ -128,12 +128,14 @@ function reviewTime(word) {
   );
 }
 function action(id, label, symbol = "→") {
+  const isNext = id === "next";
   return (
-    '<button class="primary" data-action="' +
-    id +
-    '">' +
+    '<button class="primary" data-action="' + id + '"' +
+    (isNext ? ' aria-keyshortcuts="Space"' : "") + '>' +
     esc(label) +
-    '<span aria-hidden="true">' + symbol + '</span></button>'
+    '<span aria-hidden="true">' +
+    (isNext ? '<kbd>' + t("spaceKey") + '</kbd>' : "") +
+    symbol + '</span></button>'
   );
 }
 const dailyButton = () =>
@@ -318,10 +320,8 @@ function play(s) {
     card.options
       .map(
         (opt, i) =>
-          '<button class="choice" data-action="answer-' +
-          i +
-          '"><span aria-hidden="true">' +
-          String.fromCharCode(65 + i) +
+          '<button class="choice" data-action="answer-' + i + '" aria-keyshortcuts="' + (i + 1) +
+          '"><span aria-hidden="true">' + (i + 1) +
           "</span>" +
           esc(opt) +
           "</button>",
@@ -560,6 +560,18 @@ document.addEventListener("keydown", event => {
     tip.open = false;
     tip.querySelector("summary").focus();
   }
+});
+document.addEventListener("keydown", event => {
+  if (event.defaultPrevented || event.repeat || event.isComposing ||
+      event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (event.key !== " " && !/^[1-4]$/.test(event.key)) return;
+  if (event.target.isContentEditable || event.target.matches("input, textarea, select")) return;
+  if (event.key === " " && event.target.closest("button, summary, a")) return;
+  const shortcut = event.key === " " ? "Space" : event.key;
+  const button = root.querySelector(`button[aria-keyshortcuts="${shortcut}"]`);
+  if (!button) return;
+  event.preventDefault();
+  button.click();
 });
 root.addEventListener("submit", event => {
   const form = event.target;

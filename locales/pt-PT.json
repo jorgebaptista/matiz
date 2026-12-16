@@ -120,6 +120,7 @@
     "yourAnswer": "Escolheste «{answer}».",
     "result": "Ver resultado",
     "nextWord": "Próxima palavra",
+    "spaceKey": "Espaço",
     "prompt": "Qual é o sentido mais próximo?",
     "unsure": "Não sei",
     "roundComplete": "Ronda concluída",

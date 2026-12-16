@@ -122,6 +122,7 @@
     "yourAnswer": "You chose “{answer}”.",
     "result": "View result",
     "nextWord": "Next word",
+    "spaceKey": "Space",
     "prompt": "Which meaning is closest?",
     "unsure": "I don't know",
     "roundComplete": "Round complete",

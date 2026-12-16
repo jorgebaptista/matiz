@@ -87,6 +87,7 @@ try {
   await tap("Não sei");
   await page.locator(".result").waitFor();
   assert.equal(await page.locator(".result").innerText(), "Fica a saber");
+  assert.equal(await page.locator(".primary kbd").isVisible(), false);
   assert.equal(await page.locator(".word-stage").innerText(), "Em aprendizagem");
   assert.equal(await page.locator(".stage-track .filled").count(), 2);
   await capture("feedback");
@@ -228,6 +229,8 @@ try {
     assert.equal(await h1.innerText(), "Completa a frase");
     assert.equal(await page.locator(".choice").count(), 0);
     const input = page.getByRole("textbox", { name: "Palavra em falta" });
+    await input.pressSequentially("1 2");
+    assert.equal(await input.inputValue(), "1 2");
     await input.fill("outra");
     await tap("Confirmar");
     assert.match(await page.getByRole("status").filter({ hasText: "Tenta outra" }).innerText(), /vê as opções/);
@@ -245,6 +248,9 @@ try {
     await page.keyboard.press("Escape");
     assert.equal(await tip.isVisible(), false);
     assert.equal(await stage.locator("summary").evaluate(el => el === document.activeElement), true);
+    await page.keyboard.press("Space");
+    assert.ok(await tip.isVisible());
+    await page.keyboard.press("Escape");
 
     await tap("Ver resultado");
     const collection = page.locator(".collection-progress");
@@ -265,6 +271,7 @@ try {
     await tap("Ver opções");
     assert.equal(await h1.innerText(), word.word);
     assert.equal(await page.locator(".choice").count(), 4);
+    await testKeyboard(browser);
     await testLanguages(browser);
     await testDailySharing(browser);
     await testSurvival(browser);
@@ -272,4 +279,27 @@ try {
   }
 } finally {
   await browser.close();
+}
+
+async function testKeyboard(browser) {
+  const page = await browser.newPage();
+  await page.goto(pathToFileURL(path.resolve("dist/en-GB/index.html")).href);
+  await page.locator('[data-action="daily"]').click();
+  const daily = () => page.evaluate(() => JSON.parse(localStorage.getItem("matiz.en-GB.v1")).daily);
+  assert.deepEqual(await page.locator(".choice span").allTextContents(), ["1", "2", "3", "4"]);
+  await page.keyboard.press("Space");
+  await page.keyboard.press("Control+1");
+  assert.deepEqual((await daily()).answers, []);
+  const answers = [];
+  for (const key of ["1", "2", "3", "4"]) {
+    const choice = page.locator(".choice").nth(Number(key) - 1);
+    answers.push(await choice.evaluate(el => el.lastChild.textContent));
+    await page.keyboard.press(key);
+    assert.deepEqual((await daily()).answers, answers);
+    if (key === "1") await page.reload();
+    assert.ok(await page.locator(".primary kbd", { hasText: "Space" }).isVisible());
+    await page.keyboard.press("Space");
+  }
+  assert.ok(await page.locator(".summary").isVisible());
+  await page.close();
 }
