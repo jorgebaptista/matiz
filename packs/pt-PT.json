@@ -806,7 +806,7 @@
         {
           "id": "de-propósito",
           "word": "de propósito",
-          "answer": "por querer",
+          "answer": "com intenção",
           "alternatives": ["por engano", "por favor", "com pressa"],
           "example": "Deixou a porta aberta de propósito para o gato entrar.",
           "origin": "ai-drafted",
@@ -939,7 +939,7 @@
           "word": "truque",
           "answer": "artimanha",
           "alternatives": ["desculpa", "novidade", "ameaça"],
-          "example": "O mágico nunca revela o truque da moeda.",
+          "example": "O vendedor usou um velho truque para nos convencer a levar dois casacos.",
           "origin": "ai-drafted",
           "status": "pilot",
           "dailyOn": "2027-02-26"
@@ -1138,7 +1138,7 @@
         {
           "id": "ao-fim-e-ao-cabo",
           "word": "ao fim e ao cabo",
-          "answer": "no final de contas",
+          "answer": "afinal de contas",
           "alternatives": ["de ponta a ponta", "a pouco e pouco", "de um momento para o outro"],
           "example": "Zangam-se muito, mas, ao fim e ao cabo, são irmãos.",
           "origin": "ai-drafted",
@@ -2537,7 +2537,7 @@
           "phrase": "uma boa nota no exame",
           "answer": "classificação",
           "alternatives": ["disciplina", "matrícula", "pergunta"],
-          "example": "Ficou aliviada quando viu a nota do exame de condução.",
+          "example": "Ficou aliviada quando viu a nota do exame de Matemática.",
           "origin": "ai-drafted",
           "status": "pilot",
           "dailyOn": "2027-08-04"
@@ -3272,7 +3272,7 @@
           "word": "despachar-se",
           "answer": "apressar-se",
           "alternatives": ["esconder-se", "queixar-se", "levantar-se"],
-          "example": "Se não quer perder o barco, tem de despachar-se.",
+          "example": "Se não quer perder o barco, é melhor despachar-se.",
           "origin": "ai-drafted",
           "status": "pilot",
           "dailyOn": "2027-10-16"
@@ -4776,7 +4776,7 @@
           "word": "perder a cabeça",
           "answer": "descontrolar-se",
           "alternatives": ["distrair-se", "arrepender-se", "acobardar-se"],
-          "example": "Respira fundo antes de responder, para não perder a cabeça.",
+          "example": "Respire fundo antes de responder, para não perder a cabeça.",
           "origin": "ai-drafted",
           "status": "pilot",
           "dailyOn": "2027-02-01"
@@ -5177,7 +5177,7 @@
           "word": "assegurar",
           "answer": "garantir",
           "alternatives": ["exigir", "sugerir", "recear"],
-          "example": "O mecânico quis assegurar que os travões estavam em ordem.",
+          "example": "O município vai assegurar o transporte escolar de todas as crianças da aldeia.",
           "origin": "ai-drafted",
           "status": "pilot",
           "dailyOn": "2027-03-13"
@@ -5638,7 +5638,7 @@
           "word": "ficar de mãos a abanar",
           "answer": "não conseguir nada",
           "alternatives": ["não querer ajuda", "não perder tempo", "não dizer tudo"],
-          "example": "Chegámos tarde à venda e acabámos por ficar de mãos a abanar.",
+          "example": "Chegámos tarde à feira e acabámos por ficar de mãos a abanar.",
           "origin": "ai-drafted",
           "status": "pilot",
           "dailyOn": "2027-04-28"
@@ -11100,7 +11100,7 @@
           "word": "refratário",
           "phrase": "refratário à mudança",
           "answer": "resistente",
-          "alternatives": ["favorável", "indiferente", "habituado"],
+          "alternatives": ["favorável", "atento", "habituado"],
           "example": "Refratário a novas tecnologias, continua a passar os recibos à mão.",
           "origin": "ai-drafted",
           "status": "pilot",
@@ -16480,7 +16480,7 @@
           "word": "alcantilado",
           "answer": "muito íngreme",
           "alternatives": ["muito fértil", "muito arborizado", "muito ventoso"],
-          "example": "O mosteiro fica no topo de um monte alcantilado, onde só se chega com cordas.",
+          "example": "O mosteiro fica no topo de um monte alcantilado, aonde só se chega com cordas.",
           "origin": "ai-drafted",
           "status": "pilot",
           "dailyOn": "2027-12-15"
