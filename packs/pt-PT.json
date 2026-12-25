@@ -8130,7 +8130,7 @@
         {
           "id": "cauteloso",
           "word": "cauteloso",
-          "answer": "circunspecto",
+          "answer": "circunspeto",
           "alternatives": ["hesitante", "complacente", "evasivo"],
           "example": "Foi cauteloso na resposta, porque ainda faltava ouvir uma das testemunhas.",
           "origin": "ai-drafted",
@@ -12353,7 +12353,7 @@
           "id": "pusilânime",
           "word": "pusilânime",
           "answer": "timorato",
-          "alternatives": ["circunspecto", "taciturno", "fleumático"],
+          "alternatives": ["circunspeto", "taciturno", "fleumático"],
           "example": "Pareceu-lhe pusilânime calar a objeção só por receio de desagradar ao diretor.",
           "origin": "ai-drafted",
           "status": "pilot"
@@ -12389,7 +12389,7 @@
           "id": "contumaz",
           "word": "contumaz",
           "phrase": "um infrator contumaz",
-          "answer": "reincidente",
+          "answer": "obstinado",
           "alternatives": ["arrependido", "impetuoso", "insolente"],
           "example": "Era um infrator contumaz: repetia a mesma infração apesar dos avisos.",
           "origin": "ai-drafted",
@@ -12740,9 +12740,9 @@
         {
           "id": "derrogar",
           "word": "derrogar",
-          "answer": "revogar em parte ou no todo",
+          "answer": "revogar em parte",
           "alternatives": ["regulamentar a aplicação", "suspender a execução", "esclarecer o alcance"],
-          "example": "O novo diploma veio derrogar o artigo que impunha aquela taxa.",
+          "example": "O novo diploma veio derrogar a lei anterior: só o artigo sobre a taxa deixou de vigorar.",
           "origin": "ai-drafted",
           "status": "pilot",
           "dailyOn": "2026-11-26"

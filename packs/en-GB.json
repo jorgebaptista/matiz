@@ -12407,7 +12407,7 @@
           "word": "taciturn",
           "answer": "habitually quiet",
           "alternatives": ["slow to trust", "quick to take offence", "reluctant to commit"],
-          "example": "The taciturn gardener could talk for hours about grafting pears.",
+          "example": "The otherwise taciturn gardener could talk for hours about grafting pears.",
           "origin": "ai-drafted",
           "status": "pilot"
         },
@@ -12654,7 +12654,7 @@
         {
           "id": "prescient",
           "word": "prescient",
-          "answer": "foreseeing what happens",
+          "answer": "foreseeing what will happen",
           "alternatives": ["drawing on hindsight", "weighing competing claims", "spotting contradictions"],
           "example": "Her warning about the floodplain proved prescient.",
           "origin": "ai-drafted",
