@@ -8,6 +8,8 @@ A free, open-source synonym game for a richer vocabulary in a language you alrea
 
 No account. Progress stays on your device.
 
+With a keyboard, press **1–4** to choose an answer, then **Space** to see the next word or your result.
+
 ## Get involved
 
 [Suggest a word or feature](https://github.com/jorgebaptista/matiz/issues/new/choose), review a question, or add your language.

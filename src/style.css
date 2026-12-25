@@ -311,6 +311,18 @@ h2,
   font-size: 22px;
   line-height: 1;
 }
+.primary kbd { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .primary kbd {
+    display: inline-block;
+    vertical-align: middle;
+    margin-inline-end: 10px;
+    border: 1px solid currentColor;
+    border-radius: 5px;
+    padding: 4px 8px;
+    font: 600 0.875rem/1 "DM Sans", sans-serif;
+  }
+}
 .hero .primary {
   margin-top: 23px;
   background: #ffd0a1;
