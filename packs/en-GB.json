@@ -1484,7 +1484,7 @@
           "word": "reveal",
           "answer": "make known",
           "alternatives": ["make sure", "write down", "put right"],
-          "example": "The baker refused to reveal what went into the sauce.",
+          "example": "The chef refused to reveal what went into the sauce.",
           "origin": "ai-drafted",
           "status": "pilot",
           "dailyOn": "2027-04-20"
@@ -6143,7 +6143,7 @@
           "word": "solemn",
           "answer": "serious",
           "alternatives": ["silent", "lonely", "guilty"],
-          "example": "The judge read the verdict in a solemn voice.",
+          "example": "The judge passed sentence in a solemn voice.",
           "origin": "ai-drafted",
           "status": "pilot",
           "dailyOn": "2027-06-16"
@@ -6384,7 +6384,7 @@
           "word": "disrupt",
           "answer": "disturb",
           "alternatives": ["arrange", "attend", "postpone"],
-          "example": "Loud phone calls disrupt everyone in the reading room.",
+          "example": "Loud phone calls disrupt everyone's work in the reading room.",
           "origin": "ai-drafted",
           "status": "pilot",
           "dailyOn": "2027-07-10"
@@ -8130,8 +8130,8 @@
         {
           "id": "humiliate",
           "word": "humiliate",
-          "answer": "put to shame",
-          "alternatives": ["put to work", "put to bed", "put to the test"],
+          "answer": "deeply embarrass",
+          "alternatives": ["gently correct", "quietly ignore", "wrongly accuse"],
           "example": "A good coach would never humiliate a player in front of the team.",
           "origin": "ai-drafted",
           "status": "pilot",
@@ -14223,7 +14223,7 @@
           "word": "precept",
           "answer": "rule of conduct",
           "alternatives": ["power of observation", "stage of development", "turn of phrase"],
-          "example": "Never lend an umbrella was the one precept my grandfather lived by.",
+          "example": "'Never lend an umbrella' was the one precept my grandfather lived by.",
           "origin": "ai-drafted",
           "status": "pilot",
           "dailyOn": "2027-05-09"
@@ -15485,7 +15485,7 @@
         {
           "id": "inveigh",
           "word": "inveigh",
-          "answer": "speak out strongly",
+          "answer": "protest bitterly",
           "alternatives": ["lure with false promises", "weigh up carefully", "break in by force"],
           "example": "From the pulpit he would inveigh against gambling for an hour at a time.",
           "origin": "ai-drafted",
