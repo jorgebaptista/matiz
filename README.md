@@ -6,7 +6,7 @@ A free, open-source synonym game for a richer vocabulary in a language you alrea
 
 `PT-PT` · `en-GB` · `Web` · `Android`
 
-No account. Progress stays on your device.
+No account. Progress stays on your device. To back it up or move it to another phone or browser, open **Save or transfer progress** at the bottom of the home screen.
 
 With a keyboard, press **1–4** to choose an answer, then **Space** to see the next word or your result.
 

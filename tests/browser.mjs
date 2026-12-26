@@ -5,6 +5,7 @@ import { pathToFileURL } from "node:url";
 import path from "node:path";
 import { chromium } from "@playwright/test";
 import { practiceLevels, wordsById } from "../src/game.js";
+import { testBackup } from "./backup-browser.mjs";
 import { testLanguages } from "./languages-browser.mjs";
 import { testDailySharing } from "./share-browser.mjs";
 import { testSurvival, testArchivedSurvival } from "./survival-browser.mjs";
@@ -272,6 +273,7 @@ try {
     assert.equal(await h1.innerText(), word.word);
     assert.equal(await page.locator(".choice").count(), 4);
     await testKeyboard(browser);
+    await testBackup(browser);
     await testLanguages(browser);
     await testDailySharing(browser);
     await testSurvival(browser);

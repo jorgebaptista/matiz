@@ -1,6 +1,7 @@
 package pt.matiz.game;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.content.ClipData;
@@ -8,21 +9,32 @@ import android.net.Uri;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import java.io.IOException;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import android.util.Base64;
 import androidx.core.content.FileProvider;
 import org.json.JSONObject;
+import org.json.JSONTokener;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
 
 public class MainActivity extends Activity {
+    private static final int EXPORT_PROGRESS = 1;
+    private static final int IMPORT_PROGRESS = 2;
     private WebView game;
+    private ValueCallback<Uri[]> importCallback;
+    private Uri exportFile;
+    private boolean gameLoaded;
     private static final String ASSET_ROOT = "file:///android_asset/";
     private static final String DEFAULT_GAME = ASSET_ROOT + "index.html";
     private final Set<String> editionUrls = new HashSet<>();
@@ -45,10 +57,28 @@ public class MainActivity extends Activity {
         } catch (IOException e) {
             android.util.Log.w("Matiz", "Could not list bundled editions", e);
         }
+        game.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (importCallback != null) importCallback.onReceiveValue(null);
+                importCallback = callback;
+                // Some apps label JSON as plain or binary data, so the game checks the content instead.
+                Intent open = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+                try {
+                    startActivityForResult(open, IMPORT_PROGRESS);
+                } catch (ActivityNotFoundException e) {
+                    android.util.Log.w("Matiz", "No app can open files", e);
+                    importCallback = null;
+                    callback.onReceiveValue(null);
+                }
+                return true;
+            }
+        });
         game.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView view, String url) {
-                if (editionUrls.contains(url.split("\\?", 2)[0]))
-                    view.evaluateJavascript("document.documentElement.dataset.theme === 'dark'", value -> applyTheme("true".equals(value)));
+                if (!editionUrls.contains(url.split("\\?", 2)[0])) return;
+                view.evaluateJavascript("document.documentElement.dataset.theme === 'dark'", value -> applyTheme("true".equals(value)));
+                gameLoaded = true;
+                exportProgress();
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 String url = request.getUrl().toString();
@@ -61,6 +91,10 @@ public class MainActivity extends Activity {
                 if (request.isForMainFrame() && "matiz-share".equals(request.getUrl().getScheme())) {
                     if (view.getUrl() != null && editionUrls.contains(view.getUrl().split("\\?", 2)[0]))
                         view.evaluateJavascript("window.matizSharePayload ? window.matizSharePayload() : null", MainActivity.this::shareImage);
+                    return true;
+                }
+                if (request.isForMainFrame() && "matiz-export".equals(request.getUrl().getScheme())) {
+                    if (view.getUrl() != null && editionUrls.contains(view.getUrl().split("\\?", 2)[0])) chooseExportFile();
                     return true;
                 }
                 if (!request.isForMainFrame() || !editionUrls.contains(url)) return true;
@@ -106,6 +140,52 @@ public class MainActivity extends Activity {
         } catch (Exception e) {
             android.util.Log.w("Matiz", "Could not share result image", e);
             game.evaluateJavascript("window.matizShareFailed && window.matizShareFailed()", null);
+        }
+    }
+    private void chooseExportFile() {
+        Intent create = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("application/json").putExtra(Intent.EXTRA_TITLE, "matiz-" + LocalDate.now() + ".json");
+        try {
+            startActivityForResult(create, EXPORT_PROGRESS);
+        } catch (ActivityNotFoundException e) {
+            android.util.Log.w("Matiz", "No app can save files", e);
+            exportFinished(false);
+        }
+    }
+    // Android may recreate the app behind the file picker, so wait for the game before asking for its progress.
+    private void exportProgress() {
+        if (exportFile == null || !gameLoaded) return;
+        Uri uri = exportFile;
+        exportFile = null;
+        game.evaluateJavascript("window.matizBackupText ? window.matizBackupText() : null", payload -> writeExport(uri, payload));
+    }
+    private void writeExport(Uri uri, String payload) {
+        try {
+            // A missing game page returns null. Leave the chosen file untouched in that case.
+            Object backup = new JSONTokener(payload).nextValue();
+            if (!(backup instanceof String)) throw new IOException("The game returned no progress");
+            try (OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
+                if (out == null) throw new IOException("Could not open the chosen file");
+                out.write(((String) backup).getBytes(StandardCharsets.UTF_8));
+            }
+            exportFinished(true);
+        } catch (Exception e) {
+            android.util.Log.w("Matiz", "Could not export progress", e);
+            exportFinished(false);
+        }
+    }
+    private void exportFinished(boolean saved) {
+        game.evaluateJavascript("window.matizBackupResult && window.matizBackupResult(" + saved + ")", null);
+    }
+    @Override protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        Uri uri = result == RESULT_OK && data != null ? data.getData() : null;
+        if (request == IMPORT_PROGRESS && importCallback != null) {
+            importCallback.onReceiveValue(uri == null ? null : new Uri[] { uri });
+            importCallback = null;
+        } else if (request == EXPORT_PROGRESS && uri != null) {
+            exportFile = uri;
+            exportProgress();
         }
     }
     private String gameUrl(Intent intent) {

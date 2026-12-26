@@ -110,6 +110,6 @@ Follow the [setup and checks](development.md). Validation checks locale identity
 
 Each HTML file includes its own vocabulary, translated UI, JavaScript, CSS, fonts and notices. Open the file directly and play with networking disabled. No runtime locale fetch or language service is needed. The English home page lists each playable pack automatically. The site builder also creates `editions/<locale>/` with the translated title, description, sample question and play link. Use a fresh build output directory when retiring a locale; builds overwrite current files without purging old output folders.
 
-Each edition keeps progress in `matiz.<locale>.v1` on the current device and browser. Android opens PT-PT on first launch, then remembers the language selected on the game's home screen. Downloaded HTML files open directly in their own language.
+Each edition keeps progress in `matiz.<locale>.v1` on the current device and browser. An exported progress file covers every edition. Android opens PT-PT on first launch, then remembers the language selected on the game's home screen. Downloaded HTML files open directly in their own language.
 
 Play your edition at phone width: finish a round, reload during feedback, return home, open the word collection and read the credits. Have a fluent speaker check the wording and choices; automated checks cannot judge them.
