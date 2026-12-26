@@ -18,6 +18,7 @@ import { translate, storageKey } from "./i18n.js";
 import { escapeHTML as esc } from "./html.js";
 import { resultImage } from "./share-image.js";
 import { readChallenge, survivalVersion, survivalId } from "./survival.js";
+import { BackupError, createBackup, importBackup, MAX_BACKUP_LENGTH, parseBackup, readSaves } from "./backup.js";
 
 const t = (key, values) => esc(translate(key, values));
 
@@ -491,6 +492,55 @@ function prepareShareCard(s, shareButton) {
     if (version === renderVersion) root.querySelector(".share-status").textContent = translate("imageUnavailable");
   }).finally(() => { if (version === renderVersion) shareButton.disabled = false; });
 }
+function backupStatus(key) {
+  const panel = root.querySelector(".backup details");
+  if (!panel) return;
+  panel.open = true;
+  panel.querySelector(".backup-status").textContent = translate(key);
+  panel.scrollIntoView({ block: "nearest" });
+}
+function backupText() {
+  let saves = {};
+  try { saves = readSaves(localStorage); } catch { /* Export this page's progress when storage is blocked. */ }
+  saves[locale.locale] ??= state;
+  return createBackup(saves, playedDays);
+}
+function exportProgress() {
+  if (bundledApp) {
+    location.assign("matiz-export://progress");
+    return;
+  }
+  const url = URL.createObjectURL(new Blob([backupText()], { type: "application/json" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "matiz-" + new Date().toISOString().slice(0, 10) + ".json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  backupStatus("backupExported");
+}
+async function importProgress(file) {
+  let result;
+  try {
+    if (file.size > MAX_BACKUP_LENGTH) throw new BackupError("backupInvalid");
+    const backup = parseBackup(await file.text());
+    // Storage must hold this page's latest state, in the current format, before merging into it.
+    save();
+    result = importBackup(localStorage, backup, dailyDay()) ? "backupImported" : "backupUnchanged";
+    playedDays = loadDays(localStorage);
+    state = restore();
+    // The player can start a round while a large file is still being read.
+    render();
+  } catch (error) {
+    if (!(error instanceof BackupError)) console.error("Could not import progress", error);
+    result = error instanceof BackupError ? error.code : "backupFailed";
+  }
+  backupStatus(result);
+  // The redraw replaced the button that had keyboard focus.
+  root.querySelector('[data-action="import-progress"]')?.focus({ preventScroll: true });
+}
+// Android asks for the text once the player has chosen where to save it.
+window.matizBackupText = backupText;
+window.matizBackupResult = saved => backupStatus(saved ? "backupExported" : "exportFailed");
 document.addEventListener("matiz-theme-change", () => {
   const button = root.querySelector('[data-action="share"]');
   if (button) prepareShareCard(activeSession(state), button);
@@ -504,6 +554,7 @@ function render(focus = false) {
   const shareButton = root.querySelector('[data-action="share"]');
   if (shareButton) prepareShareCard(s, shareButton);
   if (!s && !invitation) {
+    root.append(document.querySelector("#backup").content.cloneNode(true));
     root.append(document.querySelector("#credits").content.cloneNode(true));
     refreshDailyButton();
   }
@@ -529,6 +580,13 @@ function goHome() {
 }
 window.matizBack = goHome;
 root.addEventListener("change", event => {
+  const file = event.target.matches('.backup input[type="file"]') && event.target.files[0];
+  if (file) {
+    // Clearing the input lets the same file be chosen again.
+    event.target.value = "";
+    importProgress(file);
+    return;
+  }
   if (!canSwitch || !event.target.matches("select.locale")) return;
   location.assign(event.target.value + (bundledApp ? "index.html" : ""));
 });
@@ -593,6 +651,8 @@ root.addEventListener("click", (e) => {
   const previousRun = state.answerRun ?? 0;
   const previousStage = id.startsWith("answer-") || id === "unsure" ? currentWordStage() : undefined;
   if (id === "copy-link") { copyShareLink(); return; }
+  if (id === "export-progress") { exportProgress(); return; }
+  if (id === "import-progress") { root.querySelector('.backup input[type="file"]').click(); return; }
   if (id === "share" && (state.dailyActive || state.survivalActive)) {
     shareResult(target);
     return;

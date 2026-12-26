@@ -871,18 +871,24 @@ h2,
     margin-top: 15px;
   }
 }
-:where(.credits) {
+:where(.credits, .backup) {
   margin: 12px 0 0;
   color: var(--muted);
   font-size: 14px;
   line-height: 1.5;
 }
-.credits summary {
+.credits summary, .backup summary {
   padding: 11px 0;
   cursor: pointer;
   font-weight: 600;
 }
-.credits p { margin: 6px 0 14px; }
+.credits p, .backup p { margin: 6px 0 14px; }
+.backup + .credits { margin-top: 0; }
+.backup-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.backup-actions .secondary { flex: 1 1 140px; margin-top: 0; font-size: 1rem; }
+.backup .backup-status { margin-top: 10px; }
+.backup-status:empty { display: none; }
+.backup details { scroll-margin: 16px; }
 .credits details details { border-top: 1px solid var(--line); }
 .credits pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }
 header > .header-tools { max-width: 68%; }

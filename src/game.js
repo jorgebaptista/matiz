@@ -149,21 +149,9 @@ function restoreSession(saved) {
   return session;
 }
 
-/** Restore v2 or migrate v1 without replaying already counted answers. */
-export function restoreState(saved) {
-  if (
-    !saved ||
-    ![1, 2].includes(saved.version) ||
-    !saved.progress ||
-    typeof saved.progress !== "object" ||
-    Array.isArray(saved.progress)
-  ) return fresh();
-  const state = fresh();
-  if (Number.isSafeInteger(saved.answerBest) && saved.answerBest > 0) {
-    state.answerBest = saved.answerBest;
-    state.answerRun = Number.isSafeInteger(saved.answerRun) && saved.answerRun >= 0
-      ? Math.min(saved.answerRun, saved.answerBest) : 0;
-  }
+/** Restore word records from a v1 or v2 save, including words missing from this pack. */
+export function restoreProgress(saved) {
+  const restored = {};
   for (const [id, value] of Object.entries(saved.progress)) {
     if (!value || typeof value !== "object" || Array.isArray(value)) continue;
     const word = wordsById.get(id);
@@ -188,8 +176,27 @@ export function restoreState(saved) {
     else if (progress.retry && progress.questionsLeft != null) progress.dueAt = progress.lastSeen;
     delete progress.scheduledDueAt;
     delete progress.questionsLeft;
-    state.progress[id] = progress;
+    restored[id] = progress;
   }
+  return restored;
+}
+
+/** Restore v2 or migrate v1 without replaying already counted answers. */
+export function restoreState(saved) {
+  if (
+    !saved ||
+    ![1, 2].includes(saved.version) ||
+    !saved.progress ||
+    typeof saved.progress !== "object" ||
+    Array.isArray(saved.progress)
+  ) return fresh();
+  const state = fresh();
+  if (Number.isSafeInteger(saved.answerBest) && saved.answerBest > 0) {
+    state.answerBest = saved.answerBest;
+    state.answerRun = Number.isSafeInteger(saved.answerRun) && saved.answerRun >= 0
+      ? Math.min(saved.answerRun, saved.answerBest) : 0;
+  }
+  state.progress = restoreProgress(saved);
   if (saved.version === 1) {
     const sessions = saved.sessions && typeof saved.sessions === "object"
       ? Object.entries(saved.sessions)
