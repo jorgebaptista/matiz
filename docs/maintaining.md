@@ -35,6 +35,16 @@ Open `http://localhost:8000`. After publishing, check the live site at phone wid
 
 On a fork, enable GitHub Pages with **GitHub Actions** as its source. For another host, set `SITE_URL` to the final HTTPS root, including any project path, before building. This controls canonical URLs, sharing links and `sitemap.xml`, including links shared from offline and Android builds.
 
+## Installing and offline play
+
+`scripts/site.mjs` adds the icons, one app manifest per edition and `sw.js`, the offline worker, to the website only. The Android app and downloaded game files do not use them.
+
+The worker saves both languages on a player's first visit to a game page. Players online always get the published page. The saved copy opens only when the network is missing, returns an error or takes over three seconds. Publishing a changed game makes browsers save it again.
+
+- Keep `site/sw.js` at the site root and the `start_url` of each edition stable. Browsers identify installed apps by it.
+- `site/icon.svg` matches the Android icon. After changing it, export new PNGs at 192, 512 and 180 pixels (`apple-touch-icon.png`). Keep the letters within the central 80% so round icons do not cut them.
+- To withdraw offline play, publish an `sw.js` that deletes the `matiz-game` cache and unregisters itself. Deleting the file leaves existing workers in place.
+
 ## Search metadata
 
 Each edition's title and description come from its locale file. The site generates an edition page and sitemap entry for every playable pack.

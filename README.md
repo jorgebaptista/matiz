@@ -8,6 +8,8 @@ A free, open-source synonym game for a richer vocabulary in a language you alrea
 
 No account. Progress stays on your device. To back it up or move it to another phone or browser, open **Save or transfer progress** at the bottom of the home screen.
 
+**Install it.** Open the game and choose **Install** or **Add to Home Screen** in the browser menu (on iPhone, in Safari's Share menu). After the first visit it also works offline. The iPhone home-screen app keeps its own progress, so if you already play in Safari, export your progress there and import it in the app.
+
 With a keyboard, press **1–4** to choose an answer, then **Space** to see the next word or your result.
 
 ## Get involved

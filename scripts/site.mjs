@@ -8,6 +8,7 @@ import {
   rename,
   rm,
 } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import { dailyBandsFor } from "../src/bands.js";
 import { defaultLocale, projectRoot, readLanguages } from "./content.mjs";
@@ -51,7 +52,29 @@ function publicLinks(route, variant = editionPath, variants = languages) {
   ].join("\n  ");
 }
 
+const icons = ["icon.svg", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
+/** Link the icons, and optionally an edition's app manifest, from a page `root` below the site. */
+const appLinks = (root, manifest) => '<link rel="icon" href="' + root + 'icon.svg" type="image/svg+xml">' +
+  '<link rel="icon" href="' + root + 'icon-192.png" sizes="192x192" type="image/png">' +
+  '<link rel="apple-touch-icon" href="' + root + 'apple-touch-icon.png">' +
+  (manifest ? '<link rel="manifest" href="' + esc(root + manifest) + 'manifest.webmanifest">' : "");
+/** Describe one edition as an installable app that can open every page of the site. */
+function manifest(copy, root) {
+  const icon = purpose => ["192", "512"].map(size =>
+    ({ src: root + "icon-" + size + ".png", sizes: size + "x" + size, type: "image/png", purpose }));
+  return JSON.stringify({
+    name: copy.title, short_name: copy.strings.brand, description: copy.description, lang: copy.locale,
+    start_url: "./", scope: root, display: "standalone", background_color: "#f7f5ed", theme_color: "#f7f5ed",
+    icons: [...icon("any"), ...icon("maskable")],
+  });
+}
+// Downloaded copies of the game open from a file, where browsers do not allow offline workers.
+const offlineScript = root => '<script>if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) ' +
+  'addEventListener("load", () => navigator.serviceWorker.register("' + root + 'sw.js")' +
+  '.catch(error => console.warn("Matiz cannot be saved for offline play", error)));</script>';
+
 const editions = [];
+const saved = [];
 const output = await mkdtemp(at(".matiz-site-"));
 try {
   const template = await read("site", "edition.html");
@@ -62,15 +85,20 @@ try {
     const route = gamePath(locale);
     const name = copy.languageName;
     const game = await read("dist", relative, "index.html");
+    // Daily pages set their base address to the game, so both resolve links from the same folder.
+    const root = "../".repeat(route.split("/").length - 1);
+    const app = appLinks(root, route) + offlineScript(root);
     const daily = dailyLanguages.some(language => language.pack.locale === locale) ? dailyPath(locale) : null;
     async function writeGamePage(destination, source, title, description, headLinks) {
       const meta = '<meta property="og:type" content="website"><meta property="og:title" content="' + esc(title) +
         '"><meta property="og:description" content="' + esc(description) + '">';
       const dir = path.join(output, destination);
       await mkdir(dir, { recursive: true });
-      await writeFile(path.join(dir, "index.html"), source.replace("</head>", () => meta + headLinks + "</head>"));
+      await writeFile(path.join(dir, "index.html"), source.replace("</head>", () => meta + headLinks + app + "</head>"));
     }
     await writeGamePage(route, game, copy.title, copy.description, publicLinks(route, gamePath));
+    await writeFile(path.join(output, route, "manifest.webmanifest"), manifest(copy, root));
+    saved.push(route, route + "manifest.webmanifest");
     if (daily) {
       const { dailyTitle, dailyDescription } = copy.strings;
       const title = dailyTitle + " · Matiz";
@@ -103,7 +131,7 @@ try {
       .replace("<!-- theme-button -->", () => themeButton)
       .replace("/* THEME_JS */", () => theme)
       .replace("<!-- daily-link -->", () => daily ? '<a href="../../' + esc(daily) + '">' + esc(copy.strings.daily) + '</a>' : '')
-      .replace("<!-- public-links -->", () => publicLinks(info))
+      .replace("<!-- public-links -->", () => publicLinks(info) + appLinks("../../", route))
       .replace(/\{\{(\w+)\}\}/g, (_, key) => esc(fields[key]));
     const dir = path.join(output, info);
     await mkdir(dir, { recursive: true });
@@ -139,7 +167,7 @@ try {
     .replace("/* THEME_JS */", () => theme)
     .replace(/\{\{(\w+)\}\}/g, (_, key) => esc(example[key]))
     .replace("<!-- languages -->", () => links)
-    .replace("<!-- public-links -->", () => publicLinks(""));
+    .replace("<!-- public-links -->", () => publicLinks("") + appLinks("./"));
   if (process.env.GOOGLE_SITE_VERIFICATION) {
     html = html.replace(
       "</head>",
@@ -152,10 +180,18 @@ try {
   await writeFile(path.join(output, "index.html"), html);
   await cp(at("archives", "survival"), path.join(output, "challenges"), { recursive: true });
   await writeFile(path.join(output, "site.css"), (await read("src", "theme.css")) + "\n" + (await read("site", "site.css")));
-  for (const file of ["matiz.png"])
+  for (const file of ["matiz.png", ...icons])
     await copyFile(at("site", file), path.join(output, file));
   for (const file of ["dm-sans.woff2", "dmsans-OFL.txt"])
     await copyFile(at("vendor", "fonts", file), path.join(output, file));
+  saved.push(...icons);
+  const version = createHash("sha256");
+  for (const file of saved) version.update(await readFile(path.join(output, file, file.endsWith("/") ? "index.html" : "")));
+  await writeFile(path.join(output, "sw.js"), (await read("site", "sw.js"))
+    .replace("{{version}}", () => version.digest("hex").slice(0, 12))
+    .replace("{{files}}", () => JSON.stringify(saved))
+    .replace("{{daily}}", () => JSON.stringify(Object.fromEntries(
+      editions.filter(({ daily }) => daily).map(({ daily, route }) => [daily, route])))));
   if (base) {
     const urls = ["", ...editions.flatMap((e) => [e.info, e.route, e.daily].filter(Boolean))].map(
       (route) => "<url><loc>" + absolute(route) + "</loc></url>",
