@@ -1,47 +1,19 @@
 // Verify the deployable site under a project path, even with scripting disabled.
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
-import { once } from "node:events";
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 import { chromium } from "@playwright/test";
-import { projectRoot } from "../scripts/content.mjs";
+import { testOffline } from "./offline-browser.mjs";
+import { serveSite } from "./site-server.mjs";
 import { testTheme } from "./theme-browser.mjs";
 
-const prefix = "/matiz/";
-const root = path.join(projectRoot, "site-dist");
-const contentTypes = {
-  ".css": "text/css",
-  ".html": "text/html; charset=utf-8",
-  ".woff2": "font/woff2",
-  ".png": "image/png",
-  ".xml": "application/xml",
-};
-const server = createServer(async (req, res) => {
-  const pathname = new URL(req.url, "http://localhost").pathname;
-  const rel =
-    pathname.slice(prefix.length) +
-    (pathname.endsWith("/") ? "index.html" : "");
-  const file = path.resolve(root, rel);
-  if (pathname.startsWith(prefix) && file.startsWith(root + path.sep)) {
-    try {
-      const data = await readFile(file);
-      res.writeHead(200, { "Content-Type": contentTypes[path.extname(file)] });
-      res.end(data);
-      return;
-    } catch {}
-  }
-  res.writeHead(404).end();
-});
-server.listen(0, "127.0.0.1");
-await once(server, "listening");
+const server = await serveSite();
+const { url } = server;
 let browser;
 try {
-  const url = "http://127.0.0.1:" + server.address().port + prefix;
   browser = await chromium.launch({
     executablePath: process.env.MATIZ_BROWSER || undefined,
   });
   await testTheme(browser, url);
+  await testOffline(browser);
   const staticPage = await browser.newPage({
     javaScriptEnabled: false,
     viewport: { width: 390, height: 800 },
@@ -228,5 +200,5 @@ try {
   );
 } finally {
   await browser?.close();
-  server.close();
+  await server.close();
 }
