@@ -43,7 +43,9 @@ A minimal English pack has this shape:
 
 Write original questions for fluent speakers. An optional `phrase` gives context before the answer. Follow the [one-best-answer review](../CONTRIBUTING.md#review-words-and-levels). The four choices and target must differ, ignoring case and surrounding whitespace. Targets and IDs must be unique across playable and draft entries.
 
-Level IDs are unique numeric strings; `"0"` is the optional introductory band. Array order controls difficulty order. Every level needs a name and at least one word. Rounds contain up to five words, so small starter packs work too. Keep published word and level IDs stable to preserve saves. Changes to published answers or choices require checking saved rounds.
+Level IDs are unique numeric strings. Array order controls difficulty order. Every level needs a name and at least one regular practice word without `dailyOn`. Rounds contain up to five words, so small starter packs work too. The introductory band `"0"` is optional for practice. [Daily words](../CONTRIBUTING.md#schedule-daily-words) need all four bands from `"0"` to `"3"`.
+
+Keep published word and level IDs stable to preserve saves. Changes to published answers or choices require checking saved rounds.
 
 `origin` is `human-written` or `ai-drafted`; preserve it after editing. Playable status is `pilot` or `reviewed`. Reviewed entries also need an original `sense`, HTTPS `references`, and `reviewedBy` with the fluent reviewer's agreed public credit. Normal builds include pilot questions; `npm run build:reviewed` rejects them.
 
@@ -70,9 +72,9 @@ Templates use named placeholders. Keep each name and its occurrence count exactl
 "wordPosition": "Word {count} of {total}",
 "yourAnswer": "You chose “{answer}”.",
 "nextReview": "Next review · {when}",
-"reviewAfter": {
-  "one": " or after {count} other question, whichever is earlier",
-  "other": " or after {count} other questions, whichever is earlier"
+"answerRunTip": {
+  "one": "{count} correct. Keep going!",
+  "other": "{count} in a row. Keep going!"
 }
 ```
 
