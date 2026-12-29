@@ -18,13 +18,13 @@ Do this before publishing a site that links to the form.
    openssl pkcs8 -topk8 -nocrypt -in downloaded.pem -out key.pem
    ```
 
-4. From `reports`, set the secrets, creating the Worker when asked, then deploy:
+4. From `reports`, deploy, then set the secrets:
 
    ```sh
    npx wrangler login
+   npx wrangler deploy
    npx wrangler secret put GITHUB_CLIENT_ID
    npx wrangler secret put GITHUB_PRIVATE_KEY < key.pem
-   npx wrangler deploy
    ```
 
 5. Delete both key files. Generate a new key if it is ever lost or exposed.

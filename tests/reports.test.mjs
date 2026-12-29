@@ -77,5 +77,7 @@ test("GitHub and setup failures are logged and reported to the player", async t 
   assert.equal((await send(report)).status, 502);
   const pkcs1 = { ...reportEnv(site), GITHUB_PRIVATE_KEY: "-----BEGIN RSA PRIVATE KEY-----" };
   assert.equal((await send(report, { env: pkcs1 })).status, 502);
-  assert.match(log.mock.calls[1].arguments.join(" "), /PKCS#8/);
+  assert.equal((await send(report, { env: { ...reportEnv(site), GITHUB_PRIVATE_KEY: undefined } })).status, 502);
+  assert.equal((await send(report, { env: { ...reportEnv(site), GITHUB_CLIENT_ID: undefined } })).status, 502);
+  for (const call of log.mock.calls.slice(1)) assert.match(call.arguments.join(" "), /PKCS#8/);
 });

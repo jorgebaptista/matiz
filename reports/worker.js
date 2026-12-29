@@ -51,8 +51,8 @@ const base64url = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes)))
   .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
 async function appToken(env) {
-  const [, pem] = env.GITHUB_PRIVATE_KEY.match(/-----BEGIN PRIVATE KEY-----([\s\S]+?)-----END PRIVATE KEY-----/) ?? [];
-  if (!pem) throw new Error("GITHUB_PRIVATE_KEY must be in PKCS#8 format. See docs/reports.md.");
+  const [, pem] = (env.GITHUB_CLIENT_ID && env.GITHUB_PRIVATE_KEY)?.match(/-----BEGIN PRIVATE KEY-----([\s\S]+?)-----END PRIVATE KEY-----/) ?? [];
+  if (!pem) throw new Error("Set GITHUB_CLIENT_ID and a PKCS#8 GITHUB_PRIVATE_KEY. See docs/reports.md.");
   const key = await crypto.subtle.importKey("pkcs8", Uint8Array.from(atob(pem.replace(/\s/g, "")), c => c.charCodeAt(0)),
     { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
   const now = Math.floor(Date.now() / 1000), encode = value => base64url(new TextEncoder().encode(JSON.stringify(value)));
