@@ -87,13 +87,19 @@ body {
 .daily-row .daily { margin-top: 0; }
 .daily-row .daily-streak { margin: 0; }
 .daily-row:has(.daily-streak summary) .daily { padding-inline-end: 5rem; }
-.daily-row:has(.daily-streak summary) .daily-arrow { display: none; }
 .daily-row .daily-streak summary {
   position: absolute;
   inset-inline-end: .65rem;
   top: 3px;
 }
 .daily-row .daily-streak[open] { padding-block: .4rem; }
+.hero .daily-row { margin-top: 23px; }
+.hero .daily-row .primary { margin-top: 0; text-align: start; text-wrap: balance; }
+/* Keep the flame beside the button: orange on orange would hide it. */
+.hero .daily-row:has(.daily-streak summary) .primary { width: calc(100% - 54px); }
+.hero .daily-row:has(.daily-streak summary) .primary span { display: none; }
+.hero .daily-row .daily-streak summary { inset-inline-end: 0; top: 4px; }
+.hero .daily-row .daily-streak p { max-width: none; }
 button {
   font: inherit;
   color: inherit;
@@ -205,6 +211,7 @@ select.locale {
   color: var(--hero-ink);
 }
 .daily,
+.practice,
 .survival {
   width: 100%;
   display: flex;
@@ -218,10 +225,9 @@ select.locale {
   background: var(--paper);
   color: var(--green);
 }
-.daily strong, .survival strong { font-size: 1.05rem; }
-.daily-arrow { margin-inline-start: auto; }
+.daily strong, .practice strong, .survival strong { font-size: 1.05rem; }
 .survival-icon { font-size: 24px; }
-.survival-best { margin-inline-start: auto; font-size: 0.875rem; color: var(--muted); }
+.row-note { margin-inline-start: auto; font-size: 0.875rem; color: var(--muted); }
 .survival-rules { margin-top: 12px; line-height: 1.5; }
 .challenge-target { margin-top: 8px; color: var(--muted); }
 .secondary {
@@ -233,15 +239,7 @@ select.locale {
   background: var(--paper);
   font-weight: 600;
 }
-.calendar { flex: none; width: 24px; height: 24px; }
-.calendar-check { display: none; }
-.daily[data-status="dailyUnplayed"] {
-  background: var(--daily-bg);
-  border-color: var(--daily-line);
-  color: var(--daily-ink);
-}
-.daily[data-status="dailyCompleted"] .calendar-check { display: inline; }
-.daily[data-status="dailyCompleted"] .calendar-dot { display: none; }
+.row-icon { flex: none; width: 24px; height: 24px; }
 h1,
 h2,
 .number,

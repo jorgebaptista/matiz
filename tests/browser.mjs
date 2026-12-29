@@ -73,7 +73,7 @@ try {
   assert.ok(await entry.evaluate(band => band.open));
   await entry.locator(":scope > summary").click();
   await capture("levels");
-  await page.locator(".hero .primary").click();
+  await page.locator('[data-action="start"]').click();
   await page.locator(".choice").first().waitFor();
   const first = await h1.innerText();
   await page.evaluate(() => document.fonts.ready);
@@ -96,7 +96,7 @@ try {
   await page.locator(".feedback").waitFor();
   assert.equal(await h1.innerText(), first);
   await page.locator(".back").click();
-  await page.locator(".hero .primary").click();
+  await page.locator('[data-action="start"]').click();
   assert.equal(await h1.innerText(), first);
   await page.locator(".primary").click();
   let correctInRound = 0;
@@ -149,7 +149,7 @@ try {
     await entry.locator('.word-stage[data-stage="learning"]').count(),
     5,
   );
-  await page.locator(".hero .primary").click();
+  await page.locator('[data-action="start"]').click();
   await page.locator(".choice").first().waitFor();
   if (!remote) {
     // Model an update of the installed game while the old answer screen is open.
@@ -220,7 +220,7 @@ try {
       }));
     }, word);
     await page.reload();
-    await page.locator(".hero .primary").click();
+    await page.locator('[data-action="start"]').click();
     await page.evaluate(() => {
       const key = "matiz.pt-PT.v1", saved = JSON.parse(localStorage.getItem(key));
       saved.session.cards = saved.session.cards.slice(0, 1);
