@@ -8,12 +8,13 @@ import { fakeGitHub, reportEnv } from "./github-helper.mjs";
 const site = "https://example.test";
 const report = {
   locale: "pt-PT", id: "partilhar", word: "partilhar", key: "dividir com outros",
-  options: ["dividir com outros", "esconder", "recusar", "repetir"], answer: "esconder", reason: "choice", note: "",
+  options: ["dividir com outros", "esconder", "recusar", "repetir"], answer: "esconder", reason: "choice", note: "", name: "Ana",
 };
 const send = (body, { env = reportEnv(site), origin = site, method = "POST" } = {}) => worker.fetch(
   new Request("https://reports.example.test/", { method, headers: { Origin: origin, "CF-Connecting-IP": "192.0.2.1" },
     ...(method === "POST" && { body: typeof body === "string" ? body : JSON.stringify(body) }) }), env);
 function withGitHub(t, issues) {
+  t.mock.method(console, "log", () => {});
   const github = fakeGitHub(issues);
   t.after(github.restore);
   return github;
@@ -46,6 +47,7 @@ test("invalid reports never reach GitHub", async t => {
     "not json", "null", "[]", "x".repeat(4001), { ...report, id: "a b" }, { ...report, id: undefined }, { ...report, locale: "../x" },
     { ...report, reason: "constructor" }, { ...report, options: ["one"] }, { ...report, options: [1, 2, 3, 4] },
     { ...report, word: "x".repeat(81) }, { ...report, note: "x".repeat(501) }, { ...report, note: {} },
+    { ...report, name: " " }, { ...report, name: undefined }, { ...report, name: "x".repeat(41) },
   ];
   for (const body of invalid) assert.equal((await send(body)).status, 400, JSON.stringify(body)?.slice(0, 80));
 });
@@ -61,6 +63,22 @@ test("only the website may send, within the rate limit", async t => {
   assert.equal(preflight.status, 204);
   assert.equal(preflight.headers.get("Access-Control-Allow-Origin"), site);
   assert.equal(preflight.headers.get("Access-Control-Allow-Headers"), "Content-Type");
+});
+
+test("the private log ties an address to each outcome without copying the text", async t => {
+  const github = withGitHub(t), lines = [];
+  t.mock.method(console, "log", line => lines.push(line));
+  const ip = "192.0.2.1";
+  await send(report);
+  const issue = github.published;
+  await send({ ...report, note: "outra" });
+  await send({ ...report, note: "merda" });
+  await send("{}");
+  assert.deepEqual(lines, [
+    { outcome: "published", ip, published: issue }, { outcome: "published", ip, published: github.published },
+    { outcome: "offensive", ip, published: null }, { outcome: "invalid", ip, published: null },
+  ]);
+  assert.ok(!github.issues[0].body.includes(ip));
 });
 
 test("a flood stops at the daily and comment limits, which clear by themselves", async t => {
@@ -86,7 +104,7 @@ test("a report about a closed issue opens a new one", async t => {
 
 test("offensive text is refused in every field", async t => {
   const github = withGitHub(t);
-  for (const field of ["id", "word", "key", "answer", "note"])
+  for (const field of ["id", "word", "key", "answer", "note", "name"])
     assert.equal((await send({ ...report, [field]: "merda" })).status, 422, field);
   assert.equal((await send({ ...report, options: ["a", "b", "c", "fuck"] })).status, 422);
   assert.equal(github.issues.length, 0);

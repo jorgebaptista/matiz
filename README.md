@@ -6,7 +6,7 @@ A free, open-source synonym game for a richer vocabulary in a language you alrea
 
 `PT-PT` · `en-GB` · `Web` · `Android`
 
-No account. Progress stays on your device. To back it up or move it to another phone or browser, open **Save or transfer progress** at the bottom of the home screen. If you report a question, only that question, your answer and any comment you add are sent, and they become public on GitHub.
+No account. Progress stays on your device. To back it up or move it to another phone or browser, open **Save or transfer progress** at the bottom of the home screen. If you report a question, that question, your answer, and the name and comment you enter become public on GitHub. Your IP address stays in a private log for 7 days to stop abuse.
 
 **Install it.** While online, choose your language and open the game. From that page, choose **Install** or **Add to Home Screen** in the browser menu (on iPhone, in Safari's Share menu). To play offline, reopen the game page or the installed app. The iPhone home-screen app keeps its own progress, so if you already play in Safari, export your progress there and import it in the app.
 

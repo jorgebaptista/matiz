@@ -6,7 +6,13 @@ The form sends the report to a [Cloudflare Worker](../reports/worker.js), which 
 
 Reports containing [offensive words](../reports/language.js) are refused, and the player is asked to reword them. No list catches everything, so delete what slips through.
 
-Issues are public. The form says so, and the Worker stores nothing itself.
+Issues are public and show the name the player entered, which can be made up.
+
+## Trace abuse
+
+The Worker logs each report's outcome, IP address and the link to what it published. Only the Cloudflare account owner can see these logs, and Cloudflare's free plan deletes them after seven days. In the dashboard, open **Workers & Pages**, **matiz-reports**, **Observability**, then search for the issue link to find its address. Many people can share one address, especially on mobile data, so it does not prove who wrote a report.
+
+If you change what is logged or for how long, update the `reportPublic` text and the README.
 
 ## Set up the Worker
 

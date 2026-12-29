@@ -34,12 +34,14 @@ export function fakeGitHub(issues = []) {
     const [, number] = url.pathname.match(/^\/repos\/owner\/game\/issues\/(\d+)\/comments$/) ?? [];
     if (number) {
       github.comments.push({ number: Number(number), ...sent });
+      github.published = "https://github.test/issues/" + number + "#comment-" + github.comments.length;
       issues.find(issue => issue.number === Number(number)).comments++;
     } else {
       assert.equal(url.pathname, "/repos/owner/game/issues");
       issues.unshift({ number: issues.length + 1, state: "open", comments: 0, created_at: new Date().toISOString(), ...sent });
+      github.published = "https://github.test/issues/" + issues[0].number;
     }
-    return Response.json({}, { status: 201 });
+    return Response.json({ html_url: github.published }, { status: 201 });
   };
   return github;
 }

@@ -27,6 +27,8 @@
       </fieldset>
       <label for="note">{{reportNote}}</label>
       <textarea id="note" name="note" rows="3" maxlength="500" aria-describedby="public"></textarea>
+      <label for="name">{{reportName}}</label>
+      <input id="name" name="name" required maxlength="40" pattern=".*\S.*" autocomplete="nickname" aria-describedby="public">
       <small id="public">{{reportPublic}}</small>
       <button class="play">{{reportSend}}</button>
       <p id="failed" role="alert"></p>
@@ -56,7 +58,7 @@
       try {
         const response = await fetch(page.dataset.endpoint, {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ...report, reason: form.elements.reason.value, note: form.elements.note.value.trim() }),
+          body: JSON.stringify({ ...report, name: form.elements.name.value.trim(), reason: form.elements.reason.value, note: form.elements.note.value.trim() }),
         });
         if (response.status === 422) {
           show("failed").textContent = offensive;

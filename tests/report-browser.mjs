@@ -19,9 +19,9 @@ export async function testReports(browser, url) {
       }), env);
       await route.fulfill({ status: response.status, headers: Object.fromEntries(response.headers) });
     });
-    for (const [route, locale, link, reason, send, sent, failed] of [
-      ["jogar/", "pt-PT", "Comunicar um problema", "Há outra opção que também serve", "Enviar", /^Obrigado!/, /^Não foi possível/],
-      ["jogar/en-GB/", "en-GB", "Report a problem", "Another choice also fits", "Send", /^Thank you!/, /^Couldn’t send/],
+    for (const [route, locale, link, reason, name, send, sent, failed] of [
+      ["jogar/", "pt-PT", "Comunicar um problema", "Há outra opção que também serve", "Nome ou alcunha", "Enviar", /^Obrigado!/, /^Não foi possível/],
+      ["jogar/en-GB/", "en-GB", "Report a problem", "Another choice also fits", "Name or nickname", "Send", /^Thank you!/, /^Couldn’t send/],
     ]) {
       const page = await context.newPage();
       await page.goto(site.href + route);
@@ -42,6 +42,9 @@ export async function testReports(browser, url) {
       await form.getByLabel(reason).check();
       await form.locator("textarea").fill("que m3rda");
       await form.getByRole("button", { name: send }).click();
+      assert.equal(await form.locator("#failed").innerText(), "", "a name is required");
+      await form.getByLabel(name).fill("Ana");
+      await form.getByRole("button", { name: send }).click();
       await form.locator("#failed:not(:empty)").waitFor();
       assert.match(await form.locator("#failed").innerText(), /ofensivas|offensive/);
       await form.locator("textarea").fill("<b>nota</b>");
@@ -59,7 +62,7 @@ export async function testReports(browser, url) {
       assert.equal(await form.locator("form").isVisible(), false);
       const issue = github.issues[0];
       assert.ok(issue.title.endsWith("(" + locale + ")"));
-      for (const text of [word, key, options.join(" / "), "Chosen:   " + options[1], "<b>nota</b>"]) assert.ok(issue.body.includes(text), text);
+      for (const text of [word, key, options.join(" / "), "Chosen:   " + options[1], "<b>nota</b>", "From:     Ana"]) assert.ok(issue.body.includes(text), text);
       await form.goto("about:blank");
       await form.goto(site.href + "report/" + locale + "/");
       assert.ok(await form.locator("#missing").isVisible());

@@ -29,13 +29,13 @@ export function readReport(text) {
   if (typeof data.reason !== "string" || !Object.hasOwn(REASONS, data.reason)) throw new InvalidReport("Invalid reason.");
   if (!Array.isArray(data.options) || data.options.length !== 4) throw new InvalidReport("Invalid options.");
   const report = {
-    id, locale, reason: data.reason,
+    id, locale, reason: data.reason, name: field("name", data.name, 40),
     word: field("word", data.word, 80), key: field("key", data.key, 80),
     options: data.options.map(option => field("option", option, 80)),
     answer: optional("answer", data.answer, 80), note: optional("note", data.note, 500),
   };
   // Every field reaches a public issue, and anyone can call this address without the form.
-  if ([id, report.word, report.key, report.answer, report.note, ...report.options].some(isOffensive)) throw new OffensiveReport();
+  if ([id, report.name, report.word, report.key, report.answer, report.note, ...report.options].some(isOffensive)) throw new OffensiveReport();
   return report;
 }
 
@@ -47,6 +47,7 @@ export function issueText(report) {
     "Choices:  " + report.options.join(" / "),
     "Chosen:   " + (report.answer || "(I don't know)"),
     ...(report.note ? ["Comment:  " + report.note] : []),
+    "From:     " + report.name,
   ];
   return {
     title: "Question report: " + report.id + " (" + report.locale + ")",
@@ -80,7 +81,7 @@ async function github(path, token, body) {
   return response.json();
 }
 
-/** Open one issue per question and add repeat reports to it as comments. */
+/** Open one issue per question and add repeat reports to it as comments. Returns the address of what was published. */
 async function fileReport(report, env) {
   const repo = "/repos/" + env.GITHUB_REPO, jwt = await appToken(env);
   const { id, app_slug } = await github(repo + "/installation", jwt);
@@ -91,10 +92,12 @@ async function fileReport(report, env) {
   const { title, body } = issueText(report);
   const existing = recent.find(issue => issue.state === "open" && issue.title === title);
   // Bound what a flood can publish. The daily limit clears itself, so reports keep working unattended.
-  if (existing) {
-    if (existing.comments < MAX_COMMENTS) await github(repo + "/issues/" + existing.number + "/comments", token, { body });
-  } else if (recent.filter(issue => Date.parse(issue.created_at) > Date.now() - DAY).length >= MAX_DAILY_ISSUES) throw new DailyLimit();
-  else await github(repo + "/issues", token, { title, body });
+  if (existing?.comments >= MAX_COMMENTS) return null;
+  if (!existing && recent.filter(issue => Date.parse(issue.created_at) > Date.now() - DAY).length >= MAX_DAILY_ISSUES) throw new DailyLimit();
+  const published = existing
+    ? await github(repo + "/issues/" + existing.number + "/comments", token, { body })
+    : await github(repo + "/issues", token, { title, body });
+  return published.html_url;
 }
 
 export default {
@@ -108,17 +111,23 @@ export default {
       return reply(204);
     }
     if (request.method !== "POST") return reply(405);
-    const { success } = await env.LIMIT.limit({ key: request.headers.get("CF-Connecting-IP") ?? "unknown" });
-    if (!success) return reply(429);
+    const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
+    // The private log is the only place that ties an address to a report, so abuse can be traced.
+    const finish = (status, outcome, published = null) => {
+      console.log({ outcome, ip, published });
+      return reply(status);
+    };
+    const { success } = await env.LIMIT.limit({ key: ip });
+    if (!success) return finish(429, "too many from this address");
     try {
-      await fileReport(readReport(await request.text()), env);
-      return reply(204);
+      const published = await fileReport(readReport(await request.text()), env);
+      return finish(204, published ? "published" : "repeat limit reached", published);
     } catch (error) {
-      if (error instanceof InvalidReport) return reply(400);
-      if (error instanceof OffensiveReport) return reply(422);
-      if (error instanceof DailyLimit) return reply(429);
+      if (error instanceof InvalidReport) return finish(400, "invalid");
+      if (error instanceof OffensiveReport) return finish(422, "offensive");
+      if (error instanceof DailyLimit) return finish(429, "daily limit reached");
       console.error("Could not file a report:", error.message);
-      return reply(502);
+      return finish(502, "failed");
     }
   },
 };

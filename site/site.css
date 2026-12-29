@@ -142,6 +142,7 @@ button.play:disabled {
 }
 .report aside,
 .report fieldset,
+.report #name,
 .report textarea {
   width: 100%;
 }
@@ -170,13 +171,14 @@ button.play:disabled {
   gap: 0.7rem;
   min-height: 2.75rem;
 }
-.report input {
+.report [type="radio"] {
   flex: none;
   width: 1.2rem;
   height: 1.2rem;
   margin: 0;
   accent-color: var(--green);
 }
+.report #name,
 .report textarea {
   font: inherit;
   color: inherit;
