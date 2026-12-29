@@ -21,7 +21,7 @@ export async function testTheme(browser, url) {
       assert.equal(await toggle().getAttribute("aria-pressed"), "true");
       assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor), "rgb(20, 35, 30)");
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, route + " overflow");
-      await checkContrast(page, "body, .hero, .primary, .daily, .survival, .number, .level-text small, aside, .play, a");
+      await checkContrast(page, "body, .hero, .primary, .practice, .survival, .number, .level-text small, aside, .play, a");
     }
     await screenshot("Matiz-dark-home");
     await page.emulateMedia({ colorScheme: "light" });
@@ -32,7 +32,7 @@ export async function testTheme(browser, url) {
     await page.reload();
     assert.equal(await theme(), "dark", "explicit preference survives reload and overrides the OS");
 
-    await page.getByRole("button", { name: "Play", exact: true }).click();
+    await page.getByRole("button", { name: "Free practice", exact: true }).click();
     const heading = await page.locator(".question h1").innerText();
     const saved = await page.evaluate(() => localStorage.getItem("matiz.en-GB.v1"));
     await toggle().click();

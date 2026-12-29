@@ -58,7 +58,7 @@ export async function testOffline(browser) {
     await page.getByRole("button", { name: "Início", exact: true }).click();
     await page.getByRole("combobox").selectOption({ label: "British English" });
     await page.waitForURL(url + "jogar/en-GB/");
-    await page.getByRole("button", { name: "Play", exact: true }).click();
+    await page.getByRole("button", { name: "Free practice", exact: true }).click();
     assert.equal(await page.locator(".choice").count(), 4);
     await page.goto(url + "jogar/?mode=survival");
     assert.ok(await page.locator(".survival-rules, .summary").first().isVisible());

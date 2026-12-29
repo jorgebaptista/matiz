@@ -139,14 +139,32 @@ function action(id, label, symbol = "→") {
     symbol + '</span></button>'
   );
 }
+const icon = (name, shapes) =>
+  '<svg class="row-icon ' + name + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
+  shapes + '</svg>';
+/** Where today's daily stands: "unplayed", "started" or "completed". */
+function dailyStatus() {
+  const daily = state.daily;
+  if (daily?.day !== dailyDay() || !daily.answers.length) return "unplayed";
+  return daily.answers.length === daily.cards.length ? "completed" : "started";
+}
 const dailyButton = () =>
   '<div class="daily-row"><button class="daily" data-action="daily" aria-describedby="daily-status">' +
-  '<svg class="calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
-  '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7.5 3v4m9-4v4M3 10h18"/>' +
-  '<circle class="calendar-dot" cx="12" cy="15.5" r="2" fill="currentColor" stroke="none"/>' +
-  '<path class="calendar-check" d="m8.5 15.5 2.4 2.3 4.8-5"/></svg>' +
-  '<strong>' + t("daily") + '</strong><span class="daily-arrow" aria-hidden="true">→</span></button>' +
-  '<span hidden id="daily-status"></span>' + streakLine() + '</div>';
+  icon("calendar", '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7.5 3v4m9-4v4M3 10h18m-14.5 5.5 2.4 2.3 4.8-5"/>') +
+  '<strong>' + t("daily") + '</strong></button>' +
+  '<span hidden id="daily-status">' + t("dailyCompleted") + '</span>' + streakLine() + '</div>';
+const practiceButton = () =>
+  '<button class="practice" data-action="start">' +
+  icon("cards", '<rect x="4" y="7" width="11" height="14" rx="2"/><path d="M9 3h8a3 3 0 0 1 3 3v11"/>') +
+  '<strong>' + t("practice") + '</strong><span class="row-note">' +
+  (state.session ? t("inProgress") : '<span aria-hidden="true">→</span>') + '</span></button>';
+/** Lead with the unfinished daily, then with practice once today's words are done. */
+function mainAction(status) {
+  if (!hasDaily) return action("start", translate(state.session ? "resume" : "play"));
+  if (status === "completed") return action("start", translate(state.session ? "resume" : "practice"));
+  return '<div class="daily-row">' + action("daily", translate(status === "started" ? "resumeDaily" : "playDaily")) +
+    streakLine() + '</div>';
+}
 
 function flame(count, label) {
   return '<span class="flame" role="img" aria-label="' + label + '" title="' + label + '">' +
@@ -170,7 +188,6 @@ function streakLine() {
 }
 
 function refreshDailyButton() {
-  const button = root.querySelector('[data-action="daily"]');
   const line = root.querySelector(".daily-streak");
   if (line) {
     const dailyShare = root.querySelector("[data-share-streak]");
@@ -184,28 +201,25 @@ function refreshDailyButton() {
       line.dataset.badge = badge;
     }
   }
-  if (!button) return;
-  const daily = state.daily;
-  let status = "dailyUnplayed";
-  if (daily?.day === dailyDay() && daily.answers.length)
-    status = daily.answers.length === daily.cards.length ? "dailyCompleted" : "dailyStarted";
-  if (button.dataset.status === status) return;
-  button.dataset.status = status;
-  root.querySelector("#daily-status").textContent = translate(status);
+  // Midnight or another tab can change which game comes first.
+  if (root.querySelector(".hero") && root.dataset.daily !== dailyStatus()) render();
 }
 function home() {
   const available = practiceLevels(dailyDay(), state.progress);
   const { total: wordTotal, mastered: total } = collectionCounts(state, available);
+  const status = dailyStatus();
+  const dailyFirst = hasDaily && status !== "completed";
+  root.dataset.daily = status;
   return (
     header() +
     '<section class="hero"><div class="art" aria-hidden="true">' +
     [...locale.strings.heroArt].map((letter) => '<i>' + esc(letter) + '</i>').join('') + '</div>' +
-    '<h1>' + t("heroTitle") + '</h1><p>' + esc(locale.description) + '</p>' +
-    action("start", translate(state.session ? "resume" : "play")) +
-    '</section>' + (hasDaily ? dailyButton() : '') +
+    '<h1>' + t("heroTitle") + '</h1><p>' + (dailyFirst ? t("dailyIntro") : esc(locale.description)) + '</p>' +
+    mainAction(status) +
+    '</section>' + (dailyFirst ? practiceButton() : hasDaily ? dailyButton() : '') +
     '<button class="survival" data-action="survival"><span class="survival-icon" aria-hidden="true">⚡</span><strong>' +
     t(state.survival && state.survival.cursor < state.survival.cards.length ? "resumeSurvival" : "survival") +
-    '</strong><span class="survival-best">' + t("personalBest", { count: state.survivalBests?.[survivalVersion(levels)] ?? 0 }) + '</span></button>' +
+    '</strong><span class="row-note">' + t("personalBest", { count: state.survivalBests?.[survivalVersion(levels)] ?? 0 }) + '</span></button>' +
     '<div class="section-title"><h2>' + t("yourWords") + '</h2><span>' +
     t("learnedTotal", { count: total, total: wordTotal }) +
     '</span></div><div class="levels">' +

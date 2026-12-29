@@ -69,7 +69,7 @@ export async function testBackup(browser) {
     assert.ok(message.y >= 0 && message.y + message.height <= 720, "the result must be on screen after the page redraws");
     assert.equal(await computer.evaluate(() => document.activeElement.dataset.action), "import-progress");
     assert.match(await computer.locator(".daily-streak summary").getAttribute("aria-label"), /1 dia seguido/);
-    assert.equal(await computer.locator('[data-action="daily"]').getAttribute("data-status"), "dailyCompleted");
+    assert.equal(await computer.locator("#daily-status").textContent(), "Concluído");
     assert.equal(await computer.locator(".hero .primary").textContent(), "Continuar a ronda→");
     const imported = await read(computer);
     await load(computer, file);

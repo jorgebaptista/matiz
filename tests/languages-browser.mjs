@@ -42,7 +42,7 @@ export async function testLanguages(browser) {
       }
     });
     await page.goto("https://matiz.test/jogar/");
-    await page.locator(".hero .primary").click();
+    await page.locator('[data-action="start"]').click();
     await page.getByRole("button", { name: "Não sei", exact: true }).click();
     const ptSave = await page.evaluate(() => localStorage.getItem("matiz.pt-PT.v1"));
     assert.equal(JSON.parse(ptSave).progress.ponderar.seen, 1);

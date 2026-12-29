@@ -90,9 +90,15 @@ try {
   await daily.goto(new URL(dailyLink, staticPage.url()).href);
   assert.equal(await daily.locator(".question h1").innerText(), "reparar");
   assert.equal(await daily.locator(".question i").innerText(), "reparar uma fivela partida");
-  const dailyButton = daily.getByRole("button", { name: "Palavras do dia", exact: true });
+  const dailyButton = daily.locator('[data-action="daily"]');
+  const mainButton = daily.locator(".hero button");
   await daily.getByRole("button", { name: "Início", exact: true }).click();
-  assert.equal(await dailyButton.getAttribute("data-status"), "dailyUnplayed");
+  assert.equal(await mainButton.textContent(), "Jogar palavras do dia→");
+  // An open practice round must not take the main button from the daily.
+  await daily.getByRole("button", { name: "Prática livre" }).click();
+  await daily.getByRole("button", { name: "Início", exact: true }).click();
+  assert.equal(await mainButton.textContent(), "Jogar palavras do dia→");
+  assert.equal(await daily.locator(".practice").innerText().then(text => text.replace(/\s+/g, " ")), "Prática livre Em curso");
   await dailyButton.click();
   for (let i = 0; i < 4; i++) {
     const difficulty = ["Inicial", "Fácil", "Médio", "Difícil"][i];
@@ -102,7 +108,7 @@ try {
     if (i === 0) {
       await daily.reload();
       await daily.getByRole("button", { name: "Início", exact: true }).click();
-      assert.equal(await dailyButton.getAttribute("data-status"), "dailyStarted");
+      assert.equal(await mainButton.textContent(), "Continuar palavras do dia→");
       await dailyButton.click();
     }
     assert.equal(await daily.locator(".feedback .difficulty").innerText(), difficulty);
@@ -139,13 +145,14 @@ try {
   assert.equal(await progressPanel.locator(".round-gains").innerText(), "+4 descobertas");
   assert.match(await daily.locator(".score").innerText(), /0\s*\/\s*4/);
   await daily.getByRole("button", { name: "Voltar ao início" }).click();
-  assert.equal(await dailyButton.getAttribute("data-status"), "dailyCompleted");
-  assert.ok(await dailyButton.locator(".calendar-check").isVisible());
+  assert.equal(await mainButton.textContent(), "Continuar a ronda→");
+  assert.equal(await dailyButton.innerText(), "Palavras do dia");
+  assert.equal(await daily.locator("#daily-status").textContent(), "Concluído");
   await dailyButton.click();
   assert.match(await daily.locator(".score").innerText(), /0\s*\/\s*4/);
   await daily.getByRole("button", { name: "Voltar ao início" }).click();
   await daily.clock.fastForward("24:00:00");
-  await daily.waitForSelector('.daily[data-status="dailyUnplayed"]');
+  await daily.waitForSelector('.hero [data-action="daily"]');
   assert.ok(await daily.getByRole("img", { name: "1 dia seguido" }).isVisible());
   await daily.goto(url + "jogar/en-GB/");
   assert.ok(await daily.getByRole("img", { name: "1 day in a row" }).isVisible());
@@ -159,9 +166,11 @@ try {
   assert.ok(await daily.getByRole("img", { name: "7 days in a row" }).isVisible());
   const badge = daily.locator(".daily-row summary");
   assert.match(await badge.getAttribute("aria-label"), /Freeze used/);
-  const row = await daily.locator(".daily").boundingBox(), icon = await badge.boundingBox();
+  const row = await daily.locator(".daily-row").boundingBox(), icon = await badge.boundingBox();
   assert.ok(icon.x >= row.x && icon.x + icon.width <= row.x + row.width);
   assert.ok(icon.y >= row.y && icon.y + icon.height <= row.y + row.height);
+  const main = await mainButton.boundingBox();
+  assert.ok(main.x + main.width <= icon.x, "the streak must not cover the main button");
   const best = daily.getByText(/^Best: 7 days/);
   assert.equal(await best.isVisible(), false);
   await daily.locator(".daily-streak summary").click();
@@ -172,13 +181,13 @@ try {
   await play
     .getByRole("link", { name: "Português europeu", exact: true })
     .click();
-  await play.getByRole("button", { name: "Jogar", exact: true }).click();
+  await play.getByRole("button", { name: "Prática livre", exact: true }).click();
   assert.equal(await play.locator(".choice").count(), 4);
   await play.getByRole("button", { name: "Início", exact: true }).click();
   const originalSave = await play.evaluate(() => localStorage.getItem("matiz.pt-PT.v1"));
   await play.getByRole("combobox").selectOption({ label: "British English" });
   await play.waitForURL(url + "jogar/en-GB/");
-  await play.getByRole("button", { name: "Daily words", exact: true }).click();
+  await play.getByRole("button", { name: "Play daily words", exact: true }).click();
   for (const [i, label] of ["Entry", "Easy", "Medium", "Hard"].entries()) {
     assert.equal(await play.locator(".difficulty").innerText(), label);
     await play.getByRole("button", { name: "I don't know" }).click();
@@ -187,7 +196,8 @@ try {
   }
   assert.match(await play.locator(".score").innerText(), /0\s*\/\s*4/);
   await play.getByRole("button", { name: "Back home" }).click();
-  assert.equal(await play.locator(".daily").getAttribute("data-status"), "dailyCompleted");
+  assert.equal(await play.locator(".hero button").textContent(), "Free practice→");
+  assert.equal(await play.locator("#daily-status").textContent(), "Completed");
   await play.getByRole("combobox").selectOption({ label: "Português europeu" });
   await play.waitForURL(url + "jogar/");
   assert.equal(await play.evaluate(() => localStorage.getItem("matiz.pt-PT.v1")), originalSave);
