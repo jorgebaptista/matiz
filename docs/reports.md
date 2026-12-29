@@ -2,7 +2,9 @@
 
 After answering, players can choose **Report a problem**. The link opens a form on the website with the question filled in. The Android app opens it in the browser, so the app needs no network permission.
 
-The form sends the report to a [Cloudflare Worker](../reports/worker.js), which opens an issue as a GitHub App. Repeat reports of a question become comments on its open issue. The Worker accepts five reports a minute from one address, 100 open issues and 20 comments per issue. Close handled issues to make room.
+The form sends the report to a [Cloudflare Worker](../reports/worker.js), which opens an issue as a GitHub App. Repeat reports of a question become comments on its open issue. The Worker accepts five reports a minute from one address, 30 new issues a day and five comments per issue. These limits clear themselves.
+
+Reports containing [offensive words](../reports/language.js) are refused, and the player is asked to reword them. No list catches everything, so delete what slips through.
 
 Issues are public. The form says so, and the Worker stores nothing itself.
 

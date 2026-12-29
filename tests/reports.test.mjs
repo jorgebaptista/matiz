@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import worker from "../reports/worker.js";
+import { isOffensive } from "../reports/language.js";
 import { fakeGitHub, reportEnv } from "./github-helper.mjs";
 
 const site = "https://example.test";
@@ -23,8 +25,8 @@ test("a report opens one issue and repeats become comments", async t => {
   assert.equal((await send({ ...report, answer: null, note: "Também serve" })).status, 204);
   assert.equal((await send({ ...report, locale: "en-GB" })).status, 204);
   assert.deepEqual(github.issues.map(issue => issue.title),
-    ["Question report: partilhar (pt-PT)", "Question report: partilhar (en-GB)"]);
-  assert.match(github.issues[0].body, /Another choice also fits[\s\S]+dividir com outros \/ esconder[\s\S]+Chosen: +esconder/);
+    ["Question report: partilhar (en-GB)", "Question report: partilhar (pt-PT)"]);
+  assert.match(github.issues[1].body, /Another choice also fits[\s\S]+dividir com outros \/ esconder[\s\S]+Chosen: +esconder/);
   assert.equal(github.comments.length, 1);
   assert.match(github.comments[0].body, /\(I don't know\)\n +Comment: +Também serve/);
 });
@@ -61,14 +63,46 @@ test("only the website may send, within the rate limit", async t => {
   assert.equal(preflight.headers.get("Access-Control-Allow-Headers"), "Content-Type");
 });
 
-test("a flood stops at the issue and comment limits", async t => {
-  const full = Array.from({ length: 100 }, (_, i) => ({ number: i + 1, comments: 20, title: "Question report: word" + i + " (pt-PT)" }));
-  const github = withGitHub(t, full);
-  t.mock.method(console, "error", () => {});
-  assert.equal((await send(report)).status, 502);
+test("a flood stops at the daily and comment limits, which clear by themselves", async t => {
+  const issues = Array.from({ length: 100 }, (_, i) => ({ number: 100 - i, state: "open", comments: 5,
+    title: "Question report: word" + i + " (pt-PT)", created_at: new Date(Date.now() - i * 60_000).toISOString() }));
+  const github = withGitHub(t, issues);
+  assert.equal((await send(report)).status, 429);
   assert.equal((await send({ ...report, id: "word3" })).status, 204);
   assert.equal(github.issues.length, 100);
   assert.equal(github.comments.length, 0);
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() + 86_400_000 });
+  assert.equal((await send(report)).status, 204);
+  assert.equal(github.issues.length, 101);
+});
+
+test("a report about a closed issue opens a new one", async t => {
+  const github = withGitHub(t);
+  await send(report);
+  github.issues[0].state = "closed";
+  await send(report);
+  assert.equal(github.issues.length, 2);
+});
+
+test("offensive text is refused in every field", async t => {
+  const github = withGitHub(t);
+  for (const field of ["id", "word", "key", "answer", "note"])
+    assert.equal((await send({ ...report, [field]: "merda" })).status, 422, field);
+  assert.equal((await send({ ...report, options: ["a", "b", "c", "fuck"] })).status, 422);
+  assert.equal(github.issues.length, 0);
+  for (const text of ["Que MERDAAA!", "m3rd@", "f u c k", "f.o.d.a", "cabrão", "vai-te foder", "sh1t", "shitty", "assholes"])
+    assert.ok(isOffensive(text), text);
+  for (const text of ["O puto foi à bicha do pão", "computador", "assess a class", "a b c d", "Scunthorpe", "shiitake", "Também pode ser «recusar»"])
+    assert.equal(isOffensive(text), false, text);
+});
+
+test("no question in the game is mistaken for offensive text", async () => {
+  for (const locale of ["pt-PT", "en-GB"]) {
+    const { levels } = JSON.parse(await readFile(new URL("../packs/" + locale + ".json", import.meta.url), "utf8"));
+    const flagged = levels.flatMap(level => level.words).flatMap(word =>
+      [word.id, word.word, word.phrase ?? "", word.answer, word.example, ...word.alternatives].filter(isOffensive));
+    assert.deepEqual(flagged, [], locale);
+  }
 });
 
 test("GitHub and setup failures are logged and reported to the player", async t => {

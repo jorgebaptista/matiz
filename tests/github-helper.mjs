@@ -28,7 +28,8 @@ export function fakeGitHub(issues = []) {
     assert.equal(token, "short-lived");
     if (method === "GET") {
       assert.equal(url.searchParams.get("creator"), "matiz-reports[bot]");
-      return Response.json(issues);
+      assert.equal(url.searchParams.get("state"), "all");
+      return Response.json(issues.slice(0, 100));
     }
     const [, number] = url.pathname.match(/^\/repos\/owner\/game\/issues\/(\d+)\/comments$/) ?? [];
     if (number) {
@@ -36,7 +37,7 @@ export function fakeGitHub(issues = []) {
       issues.find(issue => issue.number === Number(number)).comments++;
     } else {
       assert.equal(url.pathname, "/repos/owner/game/issues");
-      issues.push({ number: issues.length + 1, comments: 0, ...sent });
+      issues.unshift({ number: issues.length + 1, state: "open", comments: 0, created_at: new Date().toISOString(), ...sent });
     }
     return Response.json({}, { status: 201 });
   };

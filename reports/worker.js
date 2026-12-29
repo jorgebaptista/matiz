@@ -1,5 +1,7 @@
 // Turns a question report from the Matiz website into a GitHub issue. Setup: docs/reports.md
-const MAX_BODY = 4000, MAX_OPEN_ISSUES = 100, MAX_COMMENTS = 20;
+import { isOffensive } from "./language.js";
+
+const MAX_BODY = 4000, MAX_DAILY_ISSUES = 30, MAX_COMMENTS = 5, DAY = 86_400_000;
 const REASONS = {
   answer: "The right answer is wrong",
   choice: "Another choice also fits",
@@ -8,6 +10,8 @@ const REASONS = {
 };
 
 class InvalidReport extends Error {}
+class OffensiveReport extends Error {}
+class DailyLimit extends Error {}
 
 /** Check an untrusted report and return only the fields an issue needs. */
 export function readReport(text) {
@@ -24,12 +28,15 @@ export function readReport(text) {
   if (!/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(locale)) throw new InvalidReport("Invalid locale.");
   if (typeof data.reason !== "string" || !Object.hasOwn(REASONS, data.reason)) throw new InvalidReport("Invalid reason.");
   if (!Array.isArray(data.options) || data.options.length !== 4) throw new InvalidReport("Invalid options.");
-  return {
+  const report = {
     id, locale, reason: data.reason,
     word: field("word", data.word, 80), key: field("key", data.key, 80),
     options: data.options.map(option => field("option", option, 80)),
     answer: optional("answer", data.answer, 80), note: optional("note", data.note, 500),
   };
+  // Every field reaches a public issue, and anyone can call this address without the form.
+  if ([id, report.word, report.key, report.answer, report.note, ...report.options].some(isOffensive)) throw new OffensiveReport();
+  return report;
 }
 
 /** Describe a report. Indenting makes GitHub show players' text literally, without links or mentions. */
@@ -79,14 +86,14 @@ async function fileReport(report, env) {
   const { id, app_slug } = await github(repo + "/installation", jwt);
   const { token } = await github("/app/installations/" + id + "/access_tokens", jwt,
     { repositories: [env.GITHUB_REPO.split("/")[1]], permissions: { issues: "write" } });
-  const open = await github(repo + "/issues?state=open&per_page=" + MAX_OPEN_ISSUES +
-    "&creator=" + encodeURIComponent(app_slug + "[bot]"), token);
+  const recent = await github(repo + "/issues?state=all&sort=created&direction=desc&per_page=100&creator=" +
+    encodeURIComponent(app_slug + "[bot]"), token);
   const { title, body } = issueText(report);
-  const existing = open.find(issue => issue.title === title);
-  // These limits bound what a flood of reports can publish.
+  const existing = recent.find(issue => issue.state === "open" && issue.title === title);
+  // Bound what a flood can publish. The daily limit clears itself, so reports keep working unattended.
   if (existing) {
     if (existing.comments < MAX_COMMENTS) await github(repo + "/issues/" + existing.number + "/comments", token, { body });
-  } else if (open.length >= MAX_OPEN_ISSUES) throw new Error("Too many open reports. Close some to accept more.");
+  } else if (recent.filter(issue => Date.parse(issue.created_at) > Date.now() - DAY).length >= MAX_DAILY_ISSUES) throw new DailyLimit();
   else await github(repo + "/issues", token, { title, body });
 }
 
@@ -108,6 +115,8 @@ export default {
       return reply(204);
     } catch (error) {
       if (error instanceof InvalidReport) return reply(400);
+      if (error instanceof OffensiveReport) return reply(422);
+      if (error instanceof DailyLimit) return reply(429);
       console.error("Could not file a report:", error.message);
       return reply(502);
     }

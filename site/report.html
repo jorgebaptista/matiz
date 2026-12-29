@@ -32,11 +32,11 @@
       <p id="failed" role="alert"></p>
     </form>
     <p id="sent" role="status"></p>
-    <template id="messages"><span>{{reportSent}}</span><span>{{reportFailed}}</span></template>
+    <template id="messages"><span>{{reportSent}}</span><span>{{reportFailed}}</span><span>{{reportOffensive}}</span></template>
   </main>
   <script>
     const page = document.querySelector("main"), form = page.querySelector("form"), show = id => document.getElementById(id);
-    const [sent, failed] = [...show("messages").content.children].map(message => message.textContent);
+    const [sent, failed, offensive] = [...show("messages").content.children].map(message => message.textContent);
     // The question travels in the fragment, which browsers never send to a server.
     const question = new URLSearchParams(location.hash.slice(1));
     const report = { locale: page.dataset.locale, options: question.getAll("option") };
@@ -58,6 +58,11 @@
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ ...report, reason: form.elements.reason.value, note: form.elements.note.value.trim() }),
         });
+        if (response.status === 422) {
+          show("failed").textContent = offensive;
+          button.disabled = false;
+          return;
+        }
         if (!response.ok) throw new Error("The report service answered " + response.status);
         form.hidden = true;
         show("sent").textContent = sent;

@@ -154,6 +154,7 @@
     "reportPublic": "What you write will be public on GitHub. Don’t include personal details.",
     "reportSend": "Send",
     "reportSent": "Thank you! Your report was sent.",
+    "reportOffensive": "Remove the offensive words and send it again.",
     "reportFailed": "Couldn’t send the report. Try again in a little while.",
     "credits": "Credits and licences",
     "downloadGame": "Download for offline play",
