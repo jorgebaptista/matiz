@@ -1,0 +1,115 @@
+// Turns a question report from the Matiz website into a GitHub issue. Setup: docs/reports.md
+const MAX_BODY = 4000, MAX_OPEN_ISSUES = 100, MAX_COMMENTS = 20;
+const REASONS = {
+  answer: "The right answer is wrong",
+  choice: "Another choice also fits",
+  wording: "The word or example sounds odd",
+  other: "Something else",
+};
+
+class InvalidReport extends Error {}
+
+/** Check an untrusted report and return only the fields an issue needs. */
+export function readReport(text) {
+  if (text.length > MAX_BODY) throw new InvalidReport("The report is too long.");
+  let data;
+  try { data = JSON.parse(text); } catch { throw new InvalidReport("The report is not JSON."); }
+  const field = (name, value, limit) => {
+    if (typeof value !== "string" || !value.trim() || value.length > limit) throw new InvalidReport("Invalid " + name + ".");
+    return value.replace(/\s+/g, " ").trim();
+  };
+  const optional = (name, value, limit) => value == null || value === "" ? "" : field(name, value, limit);
+  const id = field("id", data?.id, 60), locale = field("locale", data.locale, 20);
+  if (!/^[\p{L}\p{N}_-]+$/u.test(id)) throw new InvalidReport("Invalid id.");
+  if (!/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/.test(locale)) throw new InvalidReport("Invalid locale.");
+  if (typeof data.reason !== "string" || !Object.hasOwn(REASONS, data.reason)) throw new InvalidReport("Invalid reason.");
+  if (!Array.isArray(data.options) || data.options.length !== 4) throw new InvalidReport("Invalid options.");
+  return {
+    id, locale, reason: data.reason,
+    word: field("word", data.word, 80), key: field("key", data.key, 80),
+    options: data.options.map(option => field("option", option, 80)),
+    answer: optional("answer", data.answer, 80), note: optional("note", data.note, 500),
+  };
+}
+
+/** Describe a report. Indenting makes GitHub show players' text literally, without links or mentions. */
+export function issueText(report) {
+  const lines = [
+    "Word:     " + report.word,
+    "Answer:   " + report.key,
+    "Choices:  " + report.options.join(" / "),
+    "Chosen:   " + (report.answer || "(I don't know)"),
+    ...(report.note ? ["Comment:  " + report.note] : []),
+  ];
+  return {
+    title: "Question report: " + report.id + " (" + report.locale + ")",
+    body: "**" + REASONS[report.reason] + "**\n\n" + lines.map(line => "    " + line).join("\n") + "\n\nSent by a player from the game.",
+  };
+}
+
+const base64url = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes)))
+  .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+
+async function appToken(env) {
+  const [, pem] = env.GITHUB_PRIVATE_KEY.match(/-----BEGIN PRIVATE KEY-----([\s\S]+?)-----END PRIVATE KEY-----/) ?? [];
+  if (!pem) throw new Error("GITHUB_PRIVATE_KEY must be in PKCS#8 format. See docs/reports.md.");
+  const key = await crypto.subtle.importKey("pkcs8", Uint8Array.from(atob(pem.replace(/\s/g, "")), c => c.charCodeAt(0)),
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
+  const now = Math.floor(Date.now() / 1000), encode = value => base64url(new TextEncoder().encode(JSON.stringify(value)));
+  const unsigned = encode({ alg: "RS256", typ: "JWT" }) + "." + encode({ iat: now - 60, exp: now + 300, iss: env.GITHUB_CLIENT_ID });
+  return unsigned + "." + base64url(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(unsigned)));
+}
+
+async function github(path, token, body) {
+  const response = await fetch("https://api.github.com" + path, {
+    method: body ? "POST" : "GET",
+    headers: {
+      Accept: "application/vnd.github+json", Authorization: "Bearer " + token,
+      "User-Agent": "matiz-reports", "X-GitHub-Api-Version": "2022-11-28",
+    },
+    ...(body && { body: JSON.stringify(body) }),
+  });
+  if (!response.ok) throw new Error("GitHub answered " + response.status + " to " + path);
+  return response.json();
+}
+
+/** Open one issue per question and add repeat reports to it as comments. */
+async function fileReport(report, env) {
+  const repo = "/repos/" + env.GITHUB_REPO, jwt = await appToken(env);
+  const { id, app_slug } = await github(repo + "/installation", jwt);
+  const { token } = await github("/app/installations/" + id + "/access_tokens", jwt,
+    { repositories: [env.GITHUB_REPO.split("/")[1]], permissions: { issues: "write" } });
+  const open = await github(repo + "/issues?state=open&per_page=" + MAX_OPEN_ISSUES +
+    "&creator=" + encodeURIComponent(app_slug + "[bot]"), token);
+  const { title, body } = issueText(report);
+  const existing = open.find(issue => issue.title === title);
+  // These limits bound what a flood of reports can publish.
+  if (existing) {
+    if (existing.comments < MAX_COMMENTS) await github(repo + "/issues/" + existing.number + "/comments", token, { body });
+  } else if (open.length >= MAX_OPEN_ISSUES) throw new Error("Too many open reports. Close some to accept more.");
+  else await github(repo + "/issues", token, { title, body });
+}
+
+export default {
+  async fetch(request, env) {
+    const headers = { "Access-Control-Allow-Origin": env.SITE_ORIGIN, Vary: "Origin" };
+    const reply = status => new Response(null, { status, headers });
+    if (request.headers.get("Origin") !== env.SITE_ORIGIN) return reply(403);
+    if (request.method === "OPTIONS") {
+      headers["Access-Control-Allow-Methods"] = "POST";
+      headers["Access-Control-Allow-Headers"] = "Content-Type";
+      return reply(204);
+    }
+    if (request.method !== "POST") return reply(405);
+    const { success } = await env.LIMIT.limit({ key: request.headers.get("CF-Connecting-IP") ?? "unknown" });
+    if (!success) return reply(429);
+    try {
+      await fileReport(readReport(await request.text()), env);
+      return reply(204);
+    } catch (error) {
+      if (error instanceof InvalidReport) return reply(400);
+      console.error("Could not file a report:", error.message);
+      return reply(502);
+    }
+  },
+};

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="{{locale}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#174f42">
+  <meta name="color-scheme" content="light dark">
+  <script>/* THEME_JS */</script>
+  <title>{{report}} · Matiz</title>
+  <!-- icons -->
+  <link rel="stylesheet" href="../../site.css">
+</head>
+<body>
+  <header><a class="brand" href="../../{{route}}">Matiz</a><div class="header-tools"><!-- theme-button --></div></header>
+  <main class="report" data-endpoint="{{endpoint}}" data-locale="{{locale}}">
+    <h1>{{report}}</h1>
+    <p id="missing">{{reportMissing}}</p>
+    <form hidden>
+      <aside><h2 id="word"></h2><p id="options"></p><p>{{reportAnswer}}: <strong id="key"></strong></p></aside>
+      <fieldset>
+        <legend>{{reportReason}}</legend>
+        <label><input type="radio" name="reason" value="answer" required> {{reportWrongAnswer}}</label>
+        <label><input type="radio" name="reason" value="choice"> {{reportOtherChoice}}</label>
+        <label><input type="radio" name="reason" value="wording"> {{reportWording}}</label>
+        <label><input type="radio" name="reason" value="other"> {{reportOther}}</label>
+      </fieldset>
+      <label for="note">{{reportNote}}</label>
+      <textarea id="note" name="note" rows="3" maxlength="500" aria-describedby="public"></textarea>
+      <small id="public">{{reportPublic}}</small>
+      <button class="play">{{reportSend}}</button>
+      <p id="failed" role="alert"></p>
+    </form>
+    <p id="sent" role="status"></p>
+    <template id="messages"><span>{{reportSent}}</span><span>{{reportFailed}}</span></template>
+  </main>
+  <script>
+    const page = document.querySelector("main"), form = page.querySelector("form"), show = id => document.getElementById(id);
+    const [sent, failed] = [...show("messages").content.children].map(message => message.textContent);
+    // The question travels in the fragment, which browsers never send to a server.
+    const question = new URLSearchParams(location.hash.slice(1));
+    const report = { locale: page.dataset.locale, options: question.getAll("option") };
+    for (const name of ["id", "word", "key", "answer"]) report[name] = question.get(name) ?? "";
+    if (page.dataset.endpoint && report.id && report.word && report.key) {
+      show("word").textContent = report.word;
+      show("options").textContent = report.options.join(" · ");
+      show("key").textContent = report.key;
+      show("missing").hidden = true;
+      form.hidden = false;
+    }
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      const button = form.querySelector("button");
+      button.disabled = true;
+      show("failed").textContent = "";
+      try {
+        const response = await fetch(page.dataset.endpoint, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...report, reason: form.elements.reason.value, note: form.elements.note.value.trim() }),
+        });
+        if (!response.ok) throw new Error("The report service answered " + response.status);
+        form.hidden = true;
+        show("sent").textContent = sent;
+      } catch (error) {
+        console.warn("Could not send the report", error);
+        show("failed").textContent = failed;
+        button.disabled = false;
+      }
+    });
+  </script>
+</body></html>

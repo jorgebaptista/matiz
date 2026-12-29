@@ -1,0 +1,81 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import worker from "../reports/worker.js";
+import { fakeGitHub, reportEnv } from "./github-helper.mjs";
+
+const site = "https://example.test";
+const report = {
+  locale: "pt-PT", id: "partilhar", word: "partilhar", key: "dividir com outros",
+  options: ["dividir com outros", "esconder", "recusar", "repetir"], answer: "esconder", reason: "choice", note: "",
+};
+const send = (body, { env = reportEnv(site), origin = site, method = "POST" } = {}) => worker.fetch(
+  new Request("https://reports.example.test/", { method, headers: { Origin: origin, "CF-Connecting-IP": "192.0.2.1" },
+    ...(method === "POST" && { body: typeof body === "string" ? body : JSON.stringify(body) }) }), env);
+function withGitHub(t, issues) {
+  const github = fakeGitHub(issues);
+  t.after(github.restore);
+  return github;
+}
+
+test("a report opens one issue and repeats become comments", async t => {
+  const github = withGitHub(t);
+  assert.equal((await send(report)).status, 204);
+  assert.equal((await send({ ...report, answer: null, note: "Também serve" })).status, 204);
+  assert.equal((await send({ ...report, locale: "en-GB" })).status, 204);
+  assert.deepEqual(github.issues.map(issue => issue.title),
+    ["Question report: partilhar (pt-PT)", "Question report: partilhar (en-GB)"]);
+  assert.match(github.issues[0].body, /Another choice also fits[\s\S]+dividir com outros \/ esconder[\s\S]+Chosen: +esconder/);
+  assert.equal(github.comments.length, 1);
+  assert.match(github.comments[0].body, /\(I don't know\)\n +Comment: +Também serve/);
+});
+
+test("players' text cannot leave the literal block", async t => {
+  const github = withGitHub(t);
+  await send({ ...report, note: "one\n\n@someone [link](https://example.test)\r\n# title" });
+  const lines = github.issues[0].body.split("\n");
+  assert.ok(lines.some(line => line.startsWith("    Comment:  one @someone [link]")));
+  assert.equal(lines.filter(line => line.includes("@")).length, 1);
+});
+
+test("invalid reports never reach GitHub", async t => {
+  const github = withGitHub(t);
+  github.failing = true;
+  const invalid = [
+    "not json", "null", "[]", "x".repeat(4001), { ...report, id: "a b" }, { ...report, id: undefined }, { ...report, locale: "../x" },
+    { ...report, reason: "constructor" }, { ...report, options: ["one"] }, { ...report, options: [1, 2, 3, 4] },
+    { ...report, word: "x".repeat(81) }, { ...report, note: "x".repeat(501) }, { ...report, note: {} },
+  ];
+  for (const body of invalid) assert.equal((await send(body)).status, 400, JSON.stringify(body)?.slice(0, 80));
+});
+
+test("only the website may send, within the rate limit", async t => {
+  const github = withGitHub(t);
+  assert.equal((await send(report, { origin: "https://other.test" })).status, 403);
+  assert.equal((await send(null, { method: "GET" })).status, 405);
+  const limited = { ...reportEnv(site), LIMIT: { limit: async ({ key }) => ({ success: key !== "192.0.2.1" }) } };
+  assert.equal((await send(report, { env: limited })).status, 429);
+  assert.equal(github.issues.length, 0);
+  const preflight = await send(null, { method: "OPTIONS" });
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get("Access-Control-Allow-Origin"), site);
+  assert.equal(preflight.headers.get("Access-Control-Allow-Headers"), "Content-Type");
+});
+
+test("a flood stops at the issue and comment limits", async t => {
+  const full = Array.from({ length: 100 }, (_, i) => ({ number: i + 1, comments: 20, title: "Question report: word" + i + " (pt-PT)" }));
+  const github = withGitHub(t, full);
+  t.mock.method(console, "error", () => {});
+  assert.equal((await send(report)).status, 502);
+  assert.equal((await send({ ...report, id: "word3" })).status, 204);
+  assert.equal(github.issues.length, 100);
+  assert.equal(github.comments.length, 0);
+});
+
+test("GitHub and setup failures are logged and reported to the player", async t => {
+  const github = withGitHub(t), log = t.mock.method(console, "error", () => {});
+  github.failing = true;
+  assert.equal((await send(report)).status, 502);
+  const pkcs1 = { ...reportEnv(site), GITHUB_PRIVATE_KEY: "-----BEGIN RSA PRIVATE KEY-----" };
+  assert.equal((await send(report, { env: pkcs1 })).status, 502);
+  assert.match(log.mock.calls[1].arguments.join(" "), /PKCS#8/);
+});

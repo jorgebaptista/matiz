@@ -118,6 +118,87 @@ aside details p {
   font-weight: 700;
   text-decoration: none;
 }
+button.play {
+  border: 0;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+button.play:disabled {
+  opacity: 0.6;
+}
+.report {
+  max-width: 34rem;
+  margin: auto;
+  padding: 1.5rem 0 3rem;
+}
+.report h1 {
+  font-size: 2rem;
+}
+.report form:not([hidden]) {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+}
+.report aside,
+.report fieldset,
+.report textarea {
+  width: 100%;
+}
+.report aside {
+  margin-top: 1.2rem;
+}
+.report aside h2 {
+  font-size: 1.6rem;
+  margin: 0;
+}
+.report aside p {
+  margin: 0.4rem 0 0;
+}
+.report fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.report legend {
+  padding: 0;
+  font-weight: 650;
+}
+.report fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 2.75rem;
+}
+.report input {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+  margin: 0;
+  accent-color: var(--green);
+}
+.report textarea {
+  font: inherit;
+  color: inherit;
+  background: var(--paper);
+  border: 1px solid var(--muted);
+  border-radius: 0.55rem;
+  padding: 0.6rem 0.75rem;
+}
+.report :is(input, textarea, button):focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.report [role]:empty {
+  display: none;
+}
+.report [role] {
+  margin: 0;
+  font-weight: 600;
+}
+.report #sent {
+  margin-top: 1.5rem;
+}
 .intro small {
   display: block;
   margin: 0.6rem 0;

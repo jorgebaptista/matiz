@@ -35,6 +35,8 @@ Open `http://localhost:8000`. After publishing, check the live site at phone wid
 
 On a fork, enable GitHub Pages with **GitHub Actions** as its source. For another host, set `SITE_URL` to the final HTTPS root, including any project path, before building. This controls canonical URLs, sharing links and `sitemap.xml`, including links shared from offline and Android builds.
 
+See [question reports](reports.md) to receive problems players report from the game.
+
 ## Installing and offline play
 
 `scripts/site.mjs` adds the icons, one app manifest per edition and `sw.js`, the offline worker, to the website only. The Android app and downloaded game files do not use them.
