@@ -7,6 +7,7 @@ import { escapeHTML } from "../src/html.js";
 import { survivalArchives } from "./survival-archives.mjs";
 import { survivalVersion } from "../src/survival-pack.js";
 import { gameLevels } from "../src/bands.js";
+import { reportEndpoint, reportPath, siteRoot } from "./reports.mjs";
 
 /** Build every validated pack as a self-contained HTML file using the shared engine. */
 export async function buildGames({ root = projectRoot, outdir = path.join(projectRoot, "dist"), reviewedOnly = false } = {}) {
@@ -47,12 +48,12 @@ export async function buildGames({ root = projectRoot, outdir = path.join(projec
     });
     const notices = licenses.map(([key, text]) =>
       `<details><summary>${escapeHTML(locale.strings[key])}</summary><pre lang="en">${text}</pre></details>`);
-    const siteRoot = (process.env.SITE_URL || "https://jorgebaptista.github.io/matiz").replace(/\/+$/, "") + "/";
     const route = "jogar/" + (locale.locale === defaultLocale ? "" : locale.locale + "/");
     const metadata = {
       locale: locale.locale, title: locale.title, description: locale.description,
       playUrl: new URL(route, siteRoot).href,
       dailyUrl: new URL("daily/" + locale.locale + "/", siteRoot).href,
+      reportUrl: reportEndpoint && new URL(reportPath(locale.locale), siteRoot).href,
     };
     const editionOptions = languages.map(({ locale: edition }) => {
       const root = locale.locale === defaultLocale ? "./" : "../";

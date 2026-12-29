@@ -13,6 +13,7 @@ import path from "node:path";
 import { dailyBandsFor } from "../src/bands.js";
 import { defaultLocale, projectRoot, readLanguages } from "./content.mjs";
 import { escapeHTML as esc } from "../src/html.js";
+import { reportEndpoint, reportPath } from "./reports.mjs";
 
 const at = (...parts) => path.join(projectRoot, ...parts);
 const read = (...parts) => readFile(at(...parts), "utf8");
@@ -78,6 +79,7 @@ const saved = [];
 const output = await mkdtemp(at(".matiz-site-"));
 try {
   const template = await read("site", "edition.html");
+  const reportTemplate = await read("site", "report.html");
   for (const { pack, locale: copy } of languages) {
     const locale = pack.locale;
     const isDefault = locale === defaultLocale;
@@ -136,6 +138,15 @@ try {
     const dir = path.join(output, info);
     await mkdir(dir, { recursive: true });
     await writeFile(path.join(dir, "index.html"), page);
+    if (reportEndpoint) {
+      const reportDir = path.join(output, reportPath(locale));
+      await mkdir(reportDir, { recursive: true });
+      await writeFile(path.join(reportDir, "index.html"), reportTemplate
+        .replace("<!-- theme-button -->", () => themeButton)
+        .replace("/* THEME_JS */", () => theme)
+        .replace("<!-- icons -->", () => appLinks("../../"))
+        .replace(/\{\{(\w+)\}\}/g, (_, key) => esc({ ...fields, endpoint: reportEndpoint }[key])));
+    }
     editions.push({ locale, route, info, daily, name, word });
   }
   const links = editions

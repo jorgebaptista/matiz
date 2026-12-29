@@ -139,6 +139,14 @@ function action(id, label, symbol = "→") {
     symbol + '</span></button>'
   );
 }
+const reportUrl = document.querySelector('meta[name="matiz-report-url"]').content;
+/** Link to the website's report form with the answered question filled in. Empty when reporting is off. */
+function reportLink(card, word, value) {
+  if (!reportUrl) return "";
+  const question = new URLSearchParams({ id: card.id, word: word.phrase ?? word.word, key: card.key ?? word.key, answer: value ?? "" });
+  for (const option of card.options) question.append("option", option);
+  return '<a class="unsure report" target="_blank" rel="noopener" href="' + esc(reportUrl + "#" + question) + '">' + t("report") + '</a>';
+}
 const icon = (name, shapes) =>
   '<svg class="row-icon ' + name + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
   shapes + '</svg>';
@@ -319,7 +327,7 @@ function play(s) {
       action(
         "next",
         translate(s.cursor === s.cards.length - 1 || (state.survivalActive && !correct) ? "result" : "nextWord"),
-      )
+      ) + reportLink(card, word, value)
     );
   }
   if (card.recall && !card.correction && !state.dailyActive && !state.survivalActive) {

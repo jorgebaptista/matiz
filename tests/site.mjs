@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { chromium } from "@playwright/test";
 import { testOffline } from "./offline-browser.mjs";
+import { testReports } from "./report-browser.mjs";
 import { serveSite } from "./site-server.mjs";
 import { testTheme } from "./theme-browser.mjs";
 
@@ -14,6 +15,7 @@ try {
   });
   await testTheme(browser, url);
   await testOffline(browser);
+  await testReports(browser, url);
   const staticPage = await browser.newPage({
     javaScriptEnabled: false,
     viewport: { width: 390, height: 800 },

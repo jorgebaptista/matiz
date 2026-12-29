@@ -97,6 +97,10 @@ public class MainActivity extends Activity {
                     if (view.getUrl() != null && editionUrls.contains(view.getUrl().split("\\?", 2)[0])) chooseExportFile();
                     return true;
                 }
+                if (request.isForMainFrame() && url.startsWith(BuildConfig.REPORT_PAGES)) {
+                    openReport(request.getUrl());
+                    return true;
+                }
                 if (!request.isForMainFrame() || !editionUrls.contains(url)) return true;
                 getPreferences(MODE_PRIVATE).edit().putString("edition", url).apply();
                 return false;
@@ -111,6 +115,14 @@ public class MainActivity extends Activity {
         getWindow().setNavigationBarColor(background);
         getWindow().getDecorView().setSystemUiVisibility(dark ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         game.setBackgroundColor(background);
+    }
+    // The app has no network permission, so the browser shows the website's report form.
+    private void openReport(Uri form) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, form).addCategory(Intent.CATEGORY_BROWSABLE));
+        } catch (ActivityNotFoundException e) {
+            android.util.Log.w("Matiz", "No browser can open the report form", e);
+        }
     }
     private void shareImage(String payload) {
         try {

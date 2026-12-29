@@ -1,0 +1,14 @@
+{
+  "name": "matiz-reports",
+  "main": "worker.js",
+  "compatibility_date": "2026-10-01",
+  "vars": {
+    "SITE_ORIGIN": "https://jorgebaptista.github.io",
+    "GITHUB_REPO": "jorgebaptista/matiz"
+  },
+  // Five reports a minute from one address.
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }],
+  // Secrets are set after the first deploy: docs/reports.md
+  // Automatic logs would also keep every request header, so keep only the lines worker.js writes.
+  "observability": { "logs": { "enabled": true, "invocation_logs": false } }
+}

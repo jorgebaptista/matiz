@@ -517,6 +517,13 @@ h2,
   padding: 0 26px;
   font-size: 1.0625rem;
 }
+.report {
+  width: fit-content;
+  padding-top: 12px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-underline-offset: 0.2em;
+}
 .feedback,
 .summary {
   margin: 17px 0 20px;
