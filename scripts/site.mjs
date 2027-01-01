@@ -161,12 +161,12 @@ try {
         '">' +
         esc(name) +
         ' <span aria-hidden="true">→</span></a>' +
-        (daily ? '<a hreflang="' + esc(locale) + '" href="./' + esc(daily) + '" aria-label="Play today’s four words in ' + esc(name) + '">Daily quiz</a>' : '') +
+        (daily ? '<a hreflang="' + esc(locale) + '" href="./' + esc(daily) + '" aria-label="Daily quiz in ' + esc(name) + '">Daily quiz</a>' : '') +
         '<a hreflang="' +
         esc(locale) +
         '" href="./' +
         esc(info) +
-        '" aria-label="About ' +
+        '" aria-label="About this edition · ' +
         esc(name) +
         '">About this edition</a></p>',
     )
