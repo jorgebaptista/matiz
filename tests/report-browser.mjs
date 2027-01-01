@@ -33,6 +33,7 @@ export async function testReports(browser, url) {
       const popup = page.waitForEvent("popup");
       await page.getByRole("link", { name: link }).click();
       const form = await popup;
+      await form.locator("form").waitFor();
       assert.equal(await form.locator("#key").innerText(), key);
       assert.equal(await form.locator("#options").innerText(), options.join(" · "));
       assert.equal(await form.locator("#missing").isVisible(), false);

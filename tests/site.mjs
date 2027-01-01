@@ -1,6 +1,7 @@
 // Verify the deployable site under a project path, even with scripting disabled.
 import assert from "node:assert/strict";
 import { chromium } from "@playwright/test";
+import { testAccessibility } from "./accessibility-browser.mjs";
 import { testOffline } from "./offline-browser.mjs";
 import { testReports } from "./report-browser.mjs";
 import { serveSite } from "./site-server.mjs";
@@ -13,6 +14,7 @@ try {
   browser = await chromium.launch({
     executablePath: process.env.MATIZ_BROWSER || undefined,
   });
+  await testAccessibility(browser, url);
   await testTheme(browser, url);
   await testOffline(browser);
   await testReports(browser, url);
@@ -24,7 +26,7 @@ try {
   assert.match(await staticPage.title(), /daily word game/i);
   assert.equal(await staticPage.locator("html").getAttribute("lang"), "en");
   const info = staticPage.getByRole("link", {
-    name: "About Português europeu",
+    name: "About this edition · Português europeu",
   });
   assert.equal(await info.getAttribute("href"), "./editions/pt-PT/");
   assert.equal(
@@ -55,7 +57,7 @@ try {
     );
   }
   for (const [locale, name] of [["en-GB", "British English"], ["pt-PT", "Português europeu"]]) {
-    await staticPage.getByRole("link", { name: "Play today’s four words in " + name }).click();
+    await staticPage.getByRole("link", { name: "Daily quiz in " + name }).click();
     assert.equal(staticPage.url(), url + "daily/" + locale + "/");
     assert.ok(await staticPage.locator(".daily-info p").isVisible());
     if (process.env.SITE_URL) {
@@ -204,7 +206,7 @@ try {
   await play.waitForURL(url + "jogar/");
   assert.equal(await play.evaluate(() => localStorage.getItem("matiz.pt-PT.v1")), originalSave);
   await staticPage.goto(url);
-  await staticPage.getByRole("link", { name: "About British English" }).click();
+  await staticPage.getByRole("link", { name: "About this edition · British English" }).click();
   assert.equal(await staticPage.locator("html").getAttribute("lang"), "en-GB");
   assert.match(await staticPage.getByRole("link", { name: "Daily words" }).getAttribute("href"), /daily\/en-GB\/$/);
   console.log(
